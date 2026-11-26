@@ -1,0 +1,1275 @@
+<title>BReactor</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Exo+2:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Concepto: consola de laboratorio futurista. Gráficas al centro-izquierda, panel de control a la derecha.
+   Un solo mundo visual (oscuro, azul y verde neón); los colores de datos son los validados para fondo oscuro. */
+:root{
+  color-scheme:dark;
+  --bg:#04070d; --panel:#0a1120; --panel-2:#0f1a30; --line:#17274a; --line-2:#26457a;
+  --fg:#e9f2ff; --fg-2:#a8bbd9; --fg-3:#7389ad;
+  --blue:#19c3ff; --green:#3dffa0;
+  --ok:#3dffa0; --warn:#ffc247; --bad:#ff6b7d;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#0ca30c;
+  --sT:#e66767; --sR1:#9085e9; --sR2:#c98500;
+  --f-display:'Orbitron','Eurostile','Bank Gothic',sans-serif;
+  --f-ui:'Exo 2',system-ui,'Segoe UI',Roboto,sans-serif;
+  --f-mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 var(--f-ui);position:relative;overflow-x:clip;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 48px}
+.bgfx{position:fixed;inset:0;z-index:0;pointer-events:none;background:
+  radial-gradient(900px 500px at 10% -10%,rgba(25,195,255,.15),transparent 60%),
+  radial-gradient(800px 520px at 100% 8%,rgba(61,255,160,.10),transparent 60%),var(--bg)}
+.bgfx::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(120,170,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(120,170,255,.05) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse at 50% 15%,#000 25%,transparent 80%);mask-image:radial-gradient(ellipse at 50% 15%,#000 25%,transparent 80%);animation:gridmove 26s linear infinite}
+@keyframes gridmove{to{background-position:44px 44px,44px 44px}}
+.wrap{position:relative;z-index:1;max-width:1480px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.ic{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-.2em}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px;border-radius:6px}
+
+/* Encabezado */
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:6px 2px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{width:46px;height:46px;color:var(--blue);filter:drop-shadow(0 0 8px rgba(25,195,255,.7));animation:spin 14s linear infinite;stroke-width:1.5}
+@keyframes spin{to{transform:rotate(360deg)}}
+.brand h1{margin:0;font:700 clamp(22px,4vw,30px)/1 var(--f-display);letter-spacing:.06em;color:var(--green);
+  background:linear-gradient(90deg,var(--blue),var(--green));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.brand p{margin:4px 0 0;color:var(--fg-3);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border:1px solid var(--line-2);border-radius:999px;background:rgba(10,17,32,.7);font-size:12px;color:var(--fg-2)}
+.pill.ok{border-color:var(--ok);color:var(--ok);box-shadow:0 0 12px rgba(61,255,160,.25)}
+.pill.warn{border-color:var(--warn);color:var(--warn)}
+.pill.bad{border-color:var(--bad);color:var(--bad)}
+
+/* Barra de tipos de reacción */
+.rxbar{display:flex;align-items:center;gap:8px;min-width:0}
+.rxbar-h{display:flex;align-items:center;gap:6px;color:var(--fg-3);font:600 11px/1 var(--f-display);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+.rx-track{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;flex:1;min-width:0;padding:4px 2px;scroll-behavior:smooth}
+.rx-track::-webkit-scrollbar{display:none}
+.rx-chip{scroll-snap-align:start;flex:none;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:10px;border:1px solid var(--line-2);background:rgba(10,17,32,.8);color:var(--fg-2);cursor:pointer;white-space:nowrap;font-family:var(--f-mono);font-size:13px;transition:border-color .2s,box-shadow .2s,transform .2s}
+.rx-chip:hover{border-color:var(--blue);transform:translateY(-1px)}
+.rx-chip.on{border-color:var(--green);color:var(--fg);background:linear-gradient(180deg,rgba(61,255,160,.14),rgba(25,195,255,.08));box-shadow:0 0 16px rgba(61,255,160,.28)}
+.rx-chip.off{opacity:.62;border-style:dashed}
+.rx-chip small{font:500 10px var(--f-ui);color:var(--fg-3);letter-spacing:.06em;text-transform:uppercase}
+.arrow{flex:none;width:32px;height:32px;border-radius:8px;border:1px solid var(--line-2);background:rgba(10,17,32,.8);color:var(--blue);cursor:pointer;display:grid;place-items:center}
+.arrow:hover{border-color:var(--blue);box-shadow:0 0 10px rgba(25,195,255,.35)}
+.rx-note{margin:-6px 0 0;padding:8px 12px;border:1px solid var(--warn);border-radius:10px;color:var(--warn);background:rgba(255,194,71,.07);font-size:13px}
+
+/* Rejilla principal */
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+.left{display:flex;flex-direction:column;gap:14px;min-width:0}
+.right{position:sticky;top:12px;display:flex;flex-direction:column;gap:14px;min-width:0;max-height:calc(100vh - 24px);overflow:auto;scrollbar-width:thin;padding:2px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{position:relative;background:linear-gradient(180deg,rgba(16,28,52,.8),rgba(9,16,31,.92));border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0;box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(120,200,255,.06)}
+.card::before{content:"";position:absolute;left:16px;right:16px;top:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--blue),var(--green),transparent);opacity:.6}
+.card-h{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 12px;font:600 12px/1.2 var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--fg-2)}
+.card-h .ic{color:var(--blue)}
+.card-h .sp{flex:1}
+.hint{color:var(--fg-3);font-size:12px;margin:0}
+
+/* Botones y campos */
+.btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;border-radius:10px;border:1px solid var(--line-2);background:rgba(15,26,48,.9);color:var(--fg);font-weight:600;cursor:pointer;transition:transform .15s,box-shadow .2s,border-color .2s}
+.btn:hover{border-color:var(--blue);box-shadow:0 0 14px rgba(25,195,255,.3)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.btn.primary{border:0;color:#02121a;background:linear-gradient(90deg,var(--blue),var(--green));box-shadow:0 0 20px rgba(61,255,160,.35);font-family:var(--f-display);letter-spacing:.08em;text-transform:uppercase;font-size:13px}
+.btn.primary::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);animation:shine 3.4s ease-in-out infinite}
+@keyframes shine{0%,60%{left:-60%}100%{left:130%}}
+.btn.sm{padding:6px 10px;font-size:12px;border-radius:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row>.btn{flex:1 1 auto}
+.field{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(6,11,22,.55)}
+.field-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.field label{font-weight:600;color:var(--fg)}
+.field label span{color:var(--fg-3);font-weight:400}
+.num{width:96px;padding:6px 8px;text-align:right;background:#050a14;border:1px solid var(--line-2);border-radius:8px;font-family:var(--f-mono);color:var(--green)}
+.num:invalid,.num.err{border-color:var(--bad);color:var(--bad)}
+.range-l{display:flex;justify-content:space-between;font-size:11px;color:var(--fg-3);font-family:var(--f-mono)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--blue),var(--green))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:#fff;border:2px solid var(--green);box-shadow:0 0 10px var(--green)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--blue),var(--green))}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--green);box-shadow:0 0 10px var(--green)}
+.errmsg{color:var(--bad);font-size:12px;margin:0}
+.warnmsg{color:var(--warn);font-size:12px;margin:0;padding:8px 10px;border:1px solid rgba(255,194,71,.45);border-radius:8px;background:rgba(255,194,71,.06)}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--fg-2)}
+.sw input{appearance:none;-webkit-appearance:none;width:40px;height:22px;border-radius:999px;background:#0b1630;border:1px solid var(--line-2);position:relative;cursor:pointer;transition:background .2s}
+.sw input::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--fg-3);transition:transform .2s,background .2s}
+.sw input:checked{background:rgba(61,255,160,.2);border-color:var(--green)}
+.sw input:checked::after{transform:translateX(18px);background:var(--green);box-shadow:0 0 8px var(--green)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:12px;color:var(--fg-2);margin:0}
+.kv dt{color:var(--fg-3)}
+.kv dd{margin:0;text-align:right}
+
+/* Reactor + indicadores */
+.hero-grid{display:grid;grid-template-columns:minmax(250px,340px) minmax(0,1fr);gap:18px}
+.rx-wrap{position:relative;border:1px solid var(--line);border-radius:12px;background:radial-gradient(ellipse at 50% 30%,rgba(25,195,255,.10),rgba(4,7,13,.2) 70%);cursor:pointer;touch-action:pan-y}
+.rx-wrap svg{display:block;width:100%;height:auto}
+.rx-cap{display:flex;justify-content:space-between;gap:8px;margin:8px 2px 0;font-size:11px;color:var(--fg-3)}
+.tip{position:absolute;z-index:5;pointer-events:none;padding:8px 10px;border-radius:10px;border:1px solid var(--line-2);background:rgba(4,8,16,.94);box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:12px;white-space:nowrap}
+.tip b{font-family:var(--f-mono);font-weight:500}
+.tip .tr{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.tip .tr i{width:10px;height:3px;border-radius:2px;display:inline-block;margin-right:6px;vertical-align:middle}
+.tip .th{color:var(--fg-2);margin-bottom:4px;font-family:var(--f-mono)}
+.play{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.play .btn{padding:8px 12px}
+.play input[type=range]{flex:1 1 120px;min-width:100px}
+.play select{background:#050a14;border:1px solid var(--line-2);border-radius:8px;padding:6px 8px;color:var(--fg)}
+.play-t{font-size:12px;color:var(--fg-2);font-family:var(--f-mono);width:100%}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(6,11,22,.6);min-width:0}
+.kpi.wide{grid-column:1/-1}
+.kpi-l{display:flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-3)}
+.kpi-l .ic{color:var(--blue)}
+.kpi-v{margin-top:6px;font:500 clamp(20px,2.6vw,26px)/1.1 var(--f-mono);color:var(--fg);overflow-wrap:anywhere}
+.kpi-v small{font-size:.55em;color:var(--fg-3);margin-left:4px}
+.kpi-s{margin-top:4px;font-size:12px;color:var(--fg-3);font-family:var(--f-mono)}
+.kpi.pulse{animation:pulse .9s ease-out}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(61,255,160,.55);border-color:var(--green)}100%{box-shadow:0 0 0 14px rgba(61,255,160,0)}}
+.status{display:inline-flex;align-items:center;gap:8px;font:600 14px var(--f-display);letter-spacing:.1em;text-transform:uppercase;padding:6px 12px;border-radius:8px;border:1px solid}
+.status.ok{color:var(--ok);border-color:var(--ok);background:rgba(61,255,160,.08);box-shadow:0 0 14px rgba(61,255,160,.25)}
+.status.warn{color:var(--warn);border-color:var(--warn);background:rgba(255,194,71,.08)}
+.bars{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.pb-l{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--fg-2);margin-bottom:4px}
+.pb-l span:last-child{font-family:var(--f-mono);color:var(--fg)}
+.pb{height:8px;border-radius:5px;background:rgba(120,160,220,.14);overflow:hidden}
+.pb>i{display:block;height:100%;width:0;border-radius:5px;background:linear-gradient(90deg,var(--blue),var(--green));box-shadow:0 0 10px rgba(61,255,160,.5);transition:width .12s linear}
+.species{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px 14px;margin-top:12px}
+.sp-h{grid-column:1/-1;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-3)}
+.sp-row{display:grid;grid-template-columns:12px 16px minmax(40px,1fr) 64px;gap:8px;align-items:center;padding:4px 6px;border-radius:8px;border:1px solid transparent;cursor:pointer}
+.sp-row:hover{border-color:var(--line-2)}
+.sp-row[aria-pressed=true]{border-color:var(--green);background:rgba(61,255,160,.06)}
+.sp-row .dot{width:10px;height:10px;border-radius:3px}
+.sp-row .n{font-family:var(--f-mono);font-weight:500}
+.sp-bar{height:6px;border-radius:4px;background:rgba(120,160,220,.14);overflow:hidden}
+.sp-bar b{display:block;height:100%;width:0;border-radius:4px}
+.sp-v{font-size:12px;text-align:right;color:var(--fg)}
+
+/* Gráficas */
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.lg{display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border-radius:999px;border:1px solid var(--line-2);background:rgba(6,11,22,.6);color:var(--fg-2);cursor:pointer;font-size:12px}
+.lg i{width:18px;height:0;border-top:3px solid var(--c);display:inline-block}
+.lg i.dash{border-top-style:dashed}
+.lg[aria-pressed=false]{opacity:.42;text-decoration:line-through}
+.lg:hover{border-color:var(--blue)}
+.plot{position:relative;height:300px}
+.plot.sm{height:250px}
+.plot canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:crosshair}
+.note{margin:8px 0 0;font-size:12px;color:var(--fg-3)}
+
+/* Tabla */
+.tbl-wrap{overflow:auto;max-height:340px;border:1px solid var(--line);border-radius:10px;background:rgba(4,8,16,.6)}
+table{border-collapse:collapse;width:max-content;min-width:100%;font:12px var(--f-mono);font-variant-numeric:tabular-nums}
+th,td{padding:5px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid rgba(38,69,122,.35)}
+th{position:sticky;top:0;background:#0b1630;color:var(--fg-2);font-weight:500;z-index:1}
+th small{display:block;color:var(--fg-3);font-weight:400}
+td:first-child,th:first-child{text-align:left}
+tbody tr:hover{background:rgba(25,195,255,.08)}
+tr.cur td{background:rgba(61,255,160,.12)}
+.tbl-sm th,.tbl-sm td{padding:5px 10px}
+.t-ok{color:var(--ok)}.t-bad{color:var(--bad)}.t-warn{color:var(--warn)}
+details{border:1px solid var(--line);border-radius:10px;background:rgba(6,11,22,.45);padding:10px 12px}
+details+details{margin-top:8px}
+summary{cursor:pointer;color:var(--fg-2);font-weight:600}
+details[open]>summary{margin-bottom:8px}
+textarea.csvbox{width:100%;height:120px;background:#050a14;border:1px solid var(--line-2);border-radius:8px;font:11px var(--f-mono);color:var(--fg-2);padding:8px}
+pre.eq{margin:0;overflow:auto;font:12px/1.7 var(--f-mono);color:var(--fg-2)}
+
+/* Validación */
+.valbox{display:flex;align-items:flex-start;gap:12px;padding:12px;border-radius:12px;border:1px solid var(--line-2);background:rgba(6,11,22,.55)}
+.valbox.ok{border-color:var(--ok);background:rgba(61,255,160,.07)}
+.valbox.bad{border-color:var(--bad);background:rgba(255,107,125,.07)}
+.valbox.warn{border-color:var(--warn);background:rgba(255,194,71,.07)}
+.valbox h3{margin:0 0 4px;font:600 13px var(--f-display);letter-spacing:.08em;text-transform:uppercase}
+.valbox p{margin:0;color:var(--fg-2);font-size:13px}
+.drop{margin-top:10px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px;border:1.5px dashed var(--line-2);border-radius:12px;text-align:center;color:var(--fg-2);background:rgba(6,11,22,.4)}
+.drop.over{border-color:var(--green);background:rgba(61,255,160,.07)}
+.val-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.crit{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--fg-2)}
+.crit input{width:90px;padding:5px 8px;background:#050a14;border:1px solid var(--line-2);border-radius:8px;font-family:var(--f-mono);color:var(--green);text-align:right}
+ol.steps{margin:8px 0 0;padding-left:20px;color:var(--fg-2);font-size:13px}
+ol.steps code{font-family:var(--f-mono);color:var(--blue);font-size:12px}
+
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:50;max-width:min(92vw,520px);padding:10px 16px;border-radius:10px;border:1px solid var(--green);background:rgba(4,12,16,.95);color:var(--fg);box-shadow:0 0 20px rgba(61,255,160,.3);font-size:13px}
+
+/* Reactor SVG */
+.wave{animation:wave 3.2s linear infinite}
+@keyframes wave{to{transform:translateX(-80px)}}
+.bub{animation:rise var(--d,3s) linear var(--dl,0s) infinite;opacity:0}
+.bub.off{display:none}
+@keyframes rise{0%{transform:translateY(0);opacity:0}12%{opacity:.85}100%{transform:translateY(-150px);opacity:0}}
+.blade{transform-box:fill-box;transform-origin:center;animation:blade 1.1s ease-in-out infinite}
+.blade.b2{animation-delay:-.55s}
+@keyframes blade{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.18)}}
+.rx-wrap.still .blade,.rx-wrap.still .wave,.rx-wrap.still .bub{animation-play-state:paused}
+.rx-txt{font-family:var(--f-mono);fill:#fff;paint-order:stroke;stroke:rgba(0,10,20,.7);stroke-width:3px}
+.glowp{animation:glowp 3s ease-in-out infinite}
+@keyframes glowp{50%{opacity:.55}}
+
+body.noanim *,body.noanim *::before,body.noanim *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+@media (max-width:1060px){
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .right{position:static;max-height:none;overflow:visible;order:-1}
+}
+@media (max-width:760px){
+  .hero-grid{grid-template-columns:minmax(0,1fr)}
+  .two{grid-template-columns:minmax(0,1fr)}
+  .val-grid{grid-template-columns:minmax(0,1fr)}
+  .rxbar-h span{display:none}
+  .plot{height:260px}
+}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5m0 0L8 9m4-4 4 4M5 19h14"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4m0 3v.01"/></symbol>
+    <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3"/><path d="M7.5 15h9"/></symbol>
+    <symbol id="i-thermo" viewBox="0 0 24 24"><path d="M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0z"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4m0 16h16M8 15l3-4 3 2 5-7"/></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16M10 10v9"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
+    <symbol id="i-atom" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.6"/><ellipse cx="12" cy="12" rx="9.5" ry="3.8"/><ellipse cx="12" cy="12" rx="9.5" ry="3.8" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9.5" ry="3.8" transform="rotate(120 12 12)"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3L5 13h6l-1 8 8-11h-6z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 4l9 5-9 5-9-5z"/><path d="M3 14l9 5 9-5"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10m4 0h2M4 17h2m4 0h10M14 5v4M8 15v4"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4M12 8v4.5l3 1.8"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"/></symbol>
+  </defs>
+</svg>
+
+<div class="bgfx" aria-hidden="true"></div>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <svg class="ic logo" aria-hidden="true"><use href="#i-atom"/></svg>
+      <div>
+        <h1>BReactor</h1>
+        <p>Reactor Batch adiabático · A + B → R + S · R + B → Y + Z</p>
+      </div>
+    </div>
+    <div class="pills">
+      <span class="pill"><svg class="ic" aria-hidden="true"><use href="#i-cpu"/></svg>Dormand–Prince 5(4) adaptativo</span>
+      <span class="pill mono">RelTol 1e-8 · AbsTol 1e-10</span>
+      <span class="pill warn" id="valBadge"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span>Validación MATLAB: sin comparar</span></span>
+    </div>
+  </header>
+
+  <section class="rxbar" aria-label="Tipo de reacción">
+    <div class="rxbar-h"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg><span>Tipo de reacción</span></div>
+    <button class="arrow" id="rxL" type="button" aria-label="Desplazar tipos de reacción a la izquierda"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg></button>
+    <div class="rx-track" id="rxTrack" role="group" aria-label="Tipos de reacción disponibles"></div>
+    <button class="arrow" id="rxR" type="button" aria-label="Desplazar tipos de reacción a la derecha"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>
+  </section>
+  <p class="rx-note" id="rxNote" role="status" hidden></p>
+
+  <div class="grid">
+    <main class="left">
+
+      <section class="card" aria-labelledby="h-rx">
+        <h2 class="card-h" id="h-rx"><svg class="ic" aria-hidden="true"><use href="#i-flask"/></svg>Reactor e indicadores<span class="sp"></span><span class="hint mono" id="runInfo"></span></h2>
+        <div class="hero-grid">
+          <div>
+            <div class="rx-wrap" id="rxWrap" role="button" tabindex="0" aria-pressed="true" aria-label="Reactor animado. Pulsa para detener o reanudar el agitador; pasa el cursor para ver el estado.">
+              <svg id="rx" viewBox="0 0 340 400" role="img" aria-label="Esquema del reactor batch con aislamiento adiabático, agitador y termómetro">
+                <defs>
+                  <linearGradient id="liqG" x1="0" y1="0" x2="0" y2="1"><stop id="liq1" offset="0" stop-color="#19c3ff"/><stop id="liq2" offset="1" stop-color="#0a5f8a"/></linearGradient>
+                  <linearGradient id="thG" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#19c3ff"/><stop offset="1" stop-color="#3dffa0"/></linearGradient>
+                  <clipPath id="tc"><path d="M70 122H250V300Q250 346 160 346Q70 346 70 300Z"/></clipPath>
+                  <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="rgba(25,195,255,.05)"/><line x1="0" y1="0" x2="0" y2="8" stroke="rgba(25,195,255,.35)" stroke-width="2"/></pattern>
+                </defs>
+                <path d="M54 108H266V304Q266 364 160 364Q54 364 54 304Z" fill="url(#hatch)" stroke="rgba(25,195,255,.45)" stroke-width="1.2"/>
+                <rect x="132" y="8" width="56" height="36" rx="7" fill="#07101f" stroke="#19c3ff" stroke-width="1.5"/>
+                <path d="M142 18h36M142 26h36M142 34h36" stroke="rgba(25,195,255,.5)" stroke-width="1.5"/>
+                <rect x="157" y="44" width="6" height="214" fill="#2b4a7a"/>
+                <rect x="64" y="104" width="192" height="16" rx="5" fill="#0b1630" stroke="#19c3ff" stroke-width="1.3"/>
+                <path d="M70 122H250V300Q250 346 160 346Q70 346 70 300Z" fill="rgba(4,10,20,.85)"/>
+                <g clip-path="url(#tc)">
+                  <g id="liqG2">
+                    <g transform="translate(0,168)">
+                      <g class="wave"><path d="M-10 0q20-7 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0V260H-10Z" fill="url(#liqG)" opacity=".95"/></g>
+                    </g>
+                    <g id="bubs"></g>
+                  </g>
+                </g>
+                <g transform="translate(160,262)"><rect class="blade" x="-48" y="-4" width="96" height="8" rx="4" fill="#d7f4ff" stroke="#19c3ff"/><rect class="blade b2" x="-34" y="14" width="68" height="7" rx="3.5" fill="#bfeeff" stroke="#19c3ff" opacity=".85"/></g>
+                <path d="M70 122H250V300Q250 346 160 346Q70 346 70 300Z" fill="none" stroke="#19c3ff" stroke-width="2.2"/>
+                <text id="rxT" class="rx-txt" x="160" y="214" text-anchor="middle" font-size="26" font-weight="500">180,0 °C</text>
+                <text id="rxS" class="rx-txt" x="160" y="238" text-anchor="middle" font-size="12">C_S = 0,000 mol/L</text>
+                <rect x="296" y="124" width="12" height="196" rx="6" fill="#050a14" stroke="#26457a" stroke-width="1.5"/>
+                <rect id="thFill" x="299" y="300" width="6" height="0" rx="3" fill="url(#thG)"/>
+                <circle cx="302" cy="330" r="12" fill="url(#thG)" stroke="#26457a" stroke-width="1.5"/>
+                <g font-size="9" fill="#7389ad" font-family="JetBrains Mono, monospace"><text x="314" y="130">260</text><text x="314" y="195">227</text><text x="314" y="260">193</text><text x="314" y="318">160</text></g>
+                <text x="296" y="116" font-size="9" fill="#a8bbd9" font-family="JetBrains Mono, monospace">T [°C]</text>
+                <text x="160" y="388" text-anchor="middle" font-size="10" fill="#7389ad" letter-spacing="2">AISLAMIENTO ADIABÁTICO</text>
+              </svg>
+              <div class="tip" id="rxTip" hidden></div>
+            </div>
+            <div class="rx-cap"><span>Color: avance de C_S (azul → verde)</span><span>Burbujas: velocidad de reacción</span></div>
+            <div class="play">
+              <button class="btn sm" id="btnPlay" type="button" aria-label="Reproducir o pausar la animación"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>Reproducir</span></button>
+              <input id="scrub" type="range" min="0" max="1000" value="1000" step="1" aria-label="Tiempo de simulación mostrado en el reactor y las gráficas">
+              <label class="hint" for="spd">Velocidad</label>
+              <select id="spd"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+              <div class="play-t" id="playT">t = 0 s</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="kpis" aria-live="polite">
+              <div class="kpi" id="kp1"><div class="kpi-l"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>Tiempo de parada</div><div class="kpi-v" id="kT">—</div><div class="kpi-s" id="kTs"></div></div>
+              <div class="kpi" id="kp2"><div class="kpi-l"><svg class="ic" aria-hidden="true"><use href="#i-thermo"/></svg>Temperatura final</div><div class="kpi-v" id="kTf">—</div><div class="kpi-s" id="kTfs"></div></div>
+              <div class="kpi" id="kp3"><div class="kpi-l"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg>Incremento adiabático</div><div class="kpi-v" id="kDT">—</div><div class="kpi-s" id="kDTs"></div></div>
+              <div class="kpi" id="kp4"><div class="kpi-l"><svg class="ic" aria-hidden="true"><use href="#i-flask"/></svg>Conversión de A</div><div class="kpi-v" id="kX">—</div><div class="kpi-s" id="kXs"></div></div>
+              <div class="kpi wide" id="kp5"><div class="kpi-l"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>Objetivo C_S = 1,00 mol/L</div><div class="kpi-v" id="kObj"></div><div class="kpi-s" id="kObjs"></div></div>
+            </div>
+            <div class="bars" id="bars">
+              <div><div class="pb-l"><span>Avance hacia C_S objetivo</span><span id="b1v">0 %</span></div><div class="pb"><i id="b1"></i></div></div>
+              <div><div class="pb-l"><span>Conversión de A</span><span id="b2v">0 %</span></div><div class="pb"><i id="b2"></i></div></div>
+              <div><div class="pb-l"><span>Tiempo simulado respecto de t_max</span><span id="b3v">0 %</span></div><div class="pb"><i id="b3"></i></div></div>
+            </div>
+            <div class="species" id="species"><div class="sp-h">Composición instantánea [mol/L] · pulsa una especie para resaltarla</div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="h-c1">
+        <h2 class="card-h" id="h-c1"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>Concentraciones de las seis especies vs tiempo</h2>
+        <div class="legend" id="lg1" role="group" aria-label="Series de concentración"></div>
+        <div class="plot" id="p1"><canvas role="img" aria-label="Gráfica de concentraciones en mol/L frente al tiempo en minutos"></canvas><div class="tip" hidden></div></div>
+        <p class="note">Las curvas de Y y Z coinciden exactamente (n_Y = n_Z); Z se dibuja punteada encima de Y. Pulsa una gráfica para mover el reactor a ese instante.</p>
+      </section>
+
+      <div class="two">
+        <section class="card" aria-labelledby="h-c2">
+          <h2 class="card-h" id="h-c2"><svg class="ic" aria-hidden="true"><use href="#i-thermo"/></svg>Temperatura vs tiempo</h2>
+          <div class="legend" id="lg2" role="group" aria-label="Serie de temperatura"></div>
+          <div class="plot sm" id="p2"><canvas role="img" aria-label="Gráfica de temperatura en grados Celsius frente al tiempo en minutos"></canvas><div class="tip" hidden></div></div>
+        </section>
+        <section class="card" aria-labelledby="h-c3">
+          <h2 class="card-h" id="h-c3"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg>Velocidades de reacción vs tiempo</h2>
+          <div class="legend" id="lg3" role="group" aria-label="Series de velocidad de reacción"></div>
+          <div class="plot sm" id="p3"><canvas role="img" aria-label="Gráfica de velocidades de reacción en mol por litro por segundo frente al tiempo en minutos"></canvas><div class="tip" hidden></div></div>
+        </section>
+      </div>
+
+      <section class="card" aria-labelledby="h-tb">
+        <h2 class="card-h" id="h-tb"><svg class="ic" aria-hidden="true"><use href="#i-table"/></svg>Resultados numéricos<span class="sp"></span>
+          <button class="btn sm" id="btnCsv2" type="button"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Exportar CSV</button></h2>
+        <p class="hint" id="tbInfo" style="margin-bottom:8px"></p>
+        <div class="tbl-wrap" tabindex="0" role="region" aria-label="Tabla de resultados, desplazable"><table id="tbl"></table></div>
+        <details id="copyBox" style="margin-top:10px"><summary>Copiar el CSV como texto</summary>
+          <p class="hint" style="margin-bottom:8px">Si la descarga directa no está disponible en esta vista, copia el contenido y pégalo en un archivo .csv.</p>
+          <div class="row" style="margin-bottom:8px"><button class="btn sm" id="btnCopy" type="button"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copiar</button></div>
+          <textarea class="csvbox" id="csvText" readonly aria-label="Contenido del CSV"></textarea></details>
+      </section>
+
+      <section class="card" aria-labelledby="h-val">
+        <h2 class="card-h" id="h-val"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>Validación con MATLAB</h2>
+        <div class="valbox warn" id="valBox"><svg class="ic" style="width:26px;height:26px" aria-hidden="true"><use href="#i-alert"/></svg><div><h3 id="valH">Sin comparar</h3><p id="valP">Los resultados de BReactor no se declaran validados hasta compararlos con el CSV generado por MATLAB.</p></div></div>
+        <p id="refMatlab" style="margin:8px 0 0;color:var(--fg-2);font-size:13px">En MATLAB ejecuta <code id="refB" style="font-family:var(--f-mono);color:var(--blue);font-size:12px">Batch(180)</code> (condiciones originales: <span id="refT">180</span> °C, C_A0 = 2,9 y C_B0 = 3,2 mol/L). Genera <code id="refF" style="font-family:var(--f-mono);color:var(--blue);font-size:12px">Batch_referencia_T0_180C.csv</code>.</p>
+        <div class="drop" id="drop">
+          <svg class="ic" style="width:26px;height:26px;color:var(--blue)" aria-hidden="true"><use href="#i-upload"/></svg>
+          <div>Arrastra aquí el CSV de MATLAB o</div>
+          <label class="btn sm" for="csvFile" style="cursor:pointer">Elegir archivo</label>
+          <input id="csvFile" type="file" accept=".csv,text/csv" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" aria-label="Elegir CSV de referencia de MATLAB">
+          <div class="hint" id="csvName">Ningún archivo cargado</div>
+        </div>
+        <div class="val-grid">
+          <div class="crit"><label for="tol">Criterio de aceptación (error relativo máx.)</label><input id="tol" type="text" inputmode="decimal" value="1e-4"><span class="hint">propuesto, editable</span></div>
+          <label class="sw"><span>Superponer puntos de MATLAB en las gráficas</span><input id="ovl" type="checkbox"></label>
+        </div>
+        <div id="valOut" style="margin-top:12px"></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-dg">
+        <h2 class="card-h" id="h-dg"><svg class="ic" aria-hidden="true"><use href="#i-cpu"/></svg>Verificación numérica y modelo aprobado</h2>
+        <div class="two" style="margin-bottom:10px">
+          <div><div class="hint" style="margin-bottom:6px">Balances de cierre de esta ejecución (sin masas molares)</div><div class="tbl-wrap" style="max-height:none"><table class="tbl-sm" id="invT"></table></div></div>
+          <div><div class="hint" style="margin-bottom:6px">Integrador</div><dl class="kv" id="stats"></dl>
+            <div class="row" style="margin-top:10px"><button class="btn sm" id="btnConv" type="button">Estudio de convergencia (tolerancias ÷10, ÷100, ÷1000)</button></div></div>
+        </div>
+        <div id="convOut"></div>
+        <details><summary>Ecuaciones del modelo (7 EDO)</summary>
+<pre class="eq">z = [n_A, n_B, n_R, n_S, n_Y, n_Z] (mol), T (K);  C_i = n_i / V
+r₁ = k₁(T)·C_A·C_B        r₂ = k₂(T)·C_R·C_B
+k₁ = k₀₁·exp(−E₁/(R·T))    k₂ = k₀₂·exp(−E₂/(R·T))
+dn_A/dt = −V·r₁            dn_B/dt = −V·(r₁ + r₂)
+dn_R/dt =  V·(r₁ − r₂)     dn_S/dt =  V·r₁
+dn_Y/dt =  V·r₂            dn_Z/dt =  V·r₂
+dT/dt = −(r₁·ΔH₁ + r₂·ΔH₂) / (ρ·c_p)
+Parada: C_S = n_S/V = 1,00 mol/L (cruce creciente) o t = 100 000 s</pre></details>
+        <details><summary>Parámetros fijos (no editables)</summary><div class="tbl-wrap" style="max-height:none"><table class="tbl-sm" id="parT"></table></div></details>
+        <details><summary>Consistencia dimensional</summary><div class="tbl-wrap" style="max-height:none"><table class="tbl-sm" id="dimT"></table></div></details>
+      </section>
+
+      <section class="card" aria-labelledby="h-hi">
+        <h2 class="card-h" id="h-hi"><svg class="ic" aria-hidden="true"><use href="#i-history"/></svg>Historial de ejecuciones<span class="sp"></span><button class="btn sm" id="btnClr" type="button">Limpiar</button></h2>
+        <div class="tbl-wrap" style="max-height:260px"><table class="tbl-sm" id="hist"></table></div>
+      </section>
+    </main>
+
+    <aside class="right" aria-label="Panel de control">
+      <section class="card" aria-labelledby="h-ctl">
+        <h2 class="card-h" id="h-ctl"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg>Panel de control</h2>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="field">
+            <div class="field-top"><label for="nT">Temperatura inicial T₀ <span>[°C]</span></label><input class="num" id="nT" type="number" min="160" max="200" step="0.1" value="180" inputmode="decimal"></div>
+            <input id="sT" type="range" min="160" max="200" step="1" value="180" aria-label="Control deslizante de T₀">
+            <div class="range-l"><span>160</span><span id="tK">= 453,15 K (cálculo interno)</span><span>200</span></div>
+          </div>
+          <div class="field">
+            <div class="field-top"><label for="nA">Concentración inicial C_A0 <span>[mol/L]</span></label><input class="num" id="nA" type="number" min="1" max="4" step="0.1" value="2.9" inputmode="decimal"></div>
+            <input id="sA" type="range" min="1" max="4" step="0.1" value="2.9" aria-label="Control deslizante de C_A0">
+            <div class="range-l"><span>1,0</span><span></span><span>4,0</span></div>
+          </div>
+          <div class="field">
+            <div class="field-top"><label for="nB">Concentración inicial C_B0 <span>[mol/L]</span></label><input class="num" id="nB" type="number" min="1" max="5" step="0.1" value="3.2" inputmode="decimal"></div>
+            <input id="sB" type="range" min="1" max="5" step="0.1" value="3.2" aria-label="Control deslizante de C_B0">
+            <div class="range-l"><span>1,0</span><span></span><span>5,0</span></div>
+          </div>
+          <p class="errmsg" id="inErr" role="alert" hidden></p>
+          <p class="warnmsg" id="inWarn" hidden></p>
+          <button class="btn primary" id="btnRun" type="button"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Ejecutar simulación</button>
+          <div class="row">
+            <button class="btn" id="btnReset" type="button"><svg class="ic" aria-hidden="true"><use href="#i-reset"/></svg>Restablecer</button>
+            <button class="btn" id="btnCsv" type="button"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Exportar CSV</button>
+          </div>
+          <label class="sw"><span>Ejecutar al cambiar un valor</span><input id="auto" type="checkbox"></label>
+          <label class="sw"><span>Animaciones visuales</span><input id="anim" type="checkbox" checked></label>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="h-fx">
+        <h2 class="card-h" id="h-fx"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>Condiciones fijas</h2>
+        <dl class="kv">
+          <dt>Parada</dt><dd>C_S = 1,00 mol/L o 100 000 s</dd>
+          <dt>Integrador</dt><dd>Dormand–Prince 5(4)</dd>
+          <dt>Tolerancias</dt><dd>1e-8 · 1e-10</dd>
+          <dt>V · ρ</dt><dd>1900 L · 1020 g/L</dd>
+          <dt>c_p</dt><dd>5,14632 J/(g·K)</dd>
+          <dt>ΔH₁ · ΔH₂</dt><dd>−41 000 · −36 000 J/mol</dd>
+          <dt>Original</dt><dd>180 °C · 2,9 · 3,2 mol/L</dd>
+        </dl>
+        <p class="hint" style="margin-top:8px">Cada ejecución integra las siete ecuaciones desde cero; no se usan resultados precalculados.</p>
+      </section>
+    </aside>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+/* BReactor — núcleo numérico (sin DOM).
+ * Modelo aprobado: reactor batch adiabático, A+B->R+S, R+B->Y+Z, 7 EDOs.
+ * Integrador: Dormand–Prince 5(4) adaptativo con el mismo controlador de paso, norma de error,
+ * paso inicial, MaxStep e interpolante (Refine=4) que ode45 de MATLAB. */
+(function (root) {
+  'use strict';
+
+  // ---- Parámetros fijos del modelo aprobado (valores y unidades de Batch.m) ----
+  const M = Object.freeze({
+    R: 8.314,            // J/(mol K)
+    k01: 8110,           // L/(mol s)
+    k02: 9730,           // L/(mol s)
+    E1: 75000,           // J/mol
+    E2: 66000,           // J/mol
+    dH1: -41000,         // J/mol (por mol de avance de la reacción 1)
+    dH2: -36000,         // J/mol (por mol de avance de la reacción 2)
+    cp: 1.23 * 4.184,    // J/(g K)  (1,23 cal/(g K) x 4,184 J/cal)
+    rho: 1020,           // g/L
+    V: 1900,             // L
+    CS_obj: 1.0,         // mol/L
+    tmax: 100000,        // s
+    RelTol: 1e-8,
+    AbsTol: 1e-10
+  });
+  const RANGES = Object.freeze({ T0_C: [160, 200], CA0: [1.0, 4.0], CB0: [1.0, 5.0] });
+  const ORIG = Object.freeze({ T0_C: 180, CA0: 2.9, CB0: 3.2 });
+  const HEADERS = ['tiempo_s', 'CA_mol/L', 'CB_mol/L', 'CR_mol/L', 'CS_mol/L', 'CY_mol/L', 'CZ_mol/L',
+    'T_K', 'r1_mol_L_s', 'r2_mol_L_s', 'Conversion_A'];
+
+  const { R, k01, k02, E1, E2, dH1, dH2, cp, rho, V } = M;
+  const rhocp = rho * cp;
+
+  // ---- Lado derecho: z = [nA nB nR nS nY nZ (mol), T (K)] ----
+  function rhs(z, out) {
+    const CA = z[0] / V, CB = z[1] / V, CR = z[2] / V, T = z[6];
+    const v1 = k01 * Math.exp(-E1 / (R * T)) * CA * CB;
+    const v2 = k02 * Math.exp(-E2 / (R * T)) * CR * CB;
+    out[0] = -V * v1;
+    out[1] = -V * (v1 + v2);
+    out[2] = V * (v1 - v2);
+    out[3] = V * v1;
+    out[4] = V * v2;
+    out[5] = V * v2;
+    out[6] = -(v1 * dH1 + v2 * dH2) / (rho * cp);
+  }
+
+  // ---- Coeficientes Dormand–Prince 5(4) (idénticos a ode45) ----
+  const A = [
+    [],
+    [1 / 5],
+    [3 / 40, 9 / 40],
+    [44 / 45, -56 / 15, 32 / 9],
+    [19372 / 6561, -25360 / 2187, 64448 / 6561, -212 / 729],
+    [9017 / 3168, -355 / 33, 46732 / 5247, 49 / 176, -5103 / 18656],
+    [35 / 384, 0, 500 / 1113, 125 / 192, -2187 / 6784, 11 / 84]
+  ];
+  const E = [71 / 57600, 0, -71 / 16695, 71 / 1920, -17253 / 339200, 22 / 525, -1 / 40];
+  // Interpolante continuo de 4.º orden (ntrp45): y(s) = y + h * K * BI * [s s^2 s^3 s^4]'
+  const BI = [
+    [1, -183 / 64, 37 / 12, -145 / 128],
+    [0, 0, 0, 0],
+    [0, 1500 / 371, -1000 / 159, 1000 / 371],
+    [0, -125 / 32, 125 / 12, -375 / 64],
+    [0, 9477 / 3392, -729 / 106, 25515 / 6784],
+    [0, -11 / 7, 11 / 3, -55 / 28],
+    [0, 3 / 2, -4, 5 / 2]
+  ];
+
+  function dense(st, s, out) {
+    const s2 = s * s, s3 = s2 * s, s4 = s3 * s;
+    const K = st.K, y = st.y, h = st.h;
+    for (let i = 0; i < 7; i++) {
+      let acc = 0;
+      for (let j = 0; j < 7; j++) {
+        const b = BI[j];
+        const w = b[0] * s + b[1] * s2 + b[2] * s3 + b[3] * s4;
+        acc += K[j * 7 + i] * w;
+      }
+      out[i] = y[i] + h * acc;
+    }
+    return out;
+  }
+
+  function evFun(z) { return z[3] / V - M.CS_obj; }
+
+  function checkInputs(inp) {
+    const bad = [];
+    for (const k of ['T0_C', 'CA0', 'CB0']) {
+      const v = inp[k], r = RANGES[k];
+      if (!(typeof v === 'number' && isFinite(v))) bad.push(k + ': valor no numérico');
+      else if (v < r[0] || v > r[1]) bad.push(k + ': fuera del rango [' + r[0] + ', ' + r[1] + ']');
+    }
+    return bad;
+  }
+
+  // ---- Integración ----
+  function solve(inp, opt) {
+    opt = Object.assign({ rtol: M.RelTol, atol: M.AbsTol, tmax: M.tmax, refine: 4, maxSteps: 400000 }, opt || {});
+    const T0 = inp.T0_C + 273.15;
+    const z0 = Float64Array.of(inp.CA0 * V, inp.CB0 * V, 0, 0, 0, 0, T0);
+    const rtol = opt.rtol, atol = opt.atol, thr = atol / rtol, pow = 1 / 5;
+    const tfinal = opt.tmax, refine = opt.refine;
+    const hmax = 0.1 * tfinal;
+    const eps = 2.220446049250313e-16;
+
+    const f0 = new Float64Array(7); rhs(z0, f0);
+    let nfev = 1, nRej = 0, hrhoMax = 0;
+
+    // paso inicial (ode45)
+    let absh = Math.min(hmax, tfinal);
+    let rh = 0;
+    for (let i = 0; i < 7; i++) rh = Math.max(rh, Math.abs(f0[i]) / Math.max(Math.abs(z0[i]), thr));
+    rh /= 0.8 * Math.pow(rtol, pow);
+    if (absh * rh > 1) absh = 1 / rh;
+    absh = Math.max(absh, 16 * eps);
+
+    let t = 0, y = Float64Array.from(z0);
+    let K1 = Float64Array.from(f0);
+    const steps = [];
+    const T = [0], Z = [Float64Array.from(z0)];
+    let gold = evFun(z0);
+    let reached = false, te = null, ze = null, aborted = null;
+    const arg = new Float64Array(7), ynew = new Float64Array(7), arg6 = new Float64Array(7), tmp = new Float64Array(7);
+
+    let done = false;
+    while (!done) {
+      const hmin = 16 * eps * Math.max(1, Math.abs(t));
+      absh = Math.min(hmax, Math.max(hmin, absh));
+      let h = absh;
+      if (1.1 * absh >= tfinal - t) { h = tfinal - t; absh = h; done = true; }
+      let nofailed = true, err = 0, K;
+      for (;;) {
+        K = new Float64Array(49);
+        K.set(K1, 0);
+        for (let j = 1; j <= 6; j++) {
+          const row = A[j];
+          for (let i = 0; i < 7; i++) {
+            let acc = 0;
+            for (let m = 0; m < j; m++) acc += row[m] * K[m * 7 + i];
+            arg[i] = y[i] + h * acc;
+          }
+          if (j === 5) arg6.set(arg);
+          if (j === 6) ynew.set(arg);
+          else { rhs(arg, tmp); K.set(tmp, j * 7); }
+        }
+        rhs(ynew, tmp); K.set(tmp, 42); nfev += 6;
+        err = 0;
+        for (let i = 0; i < 7; i++) {
+          let fe = 0;
+          for (let j = 0; j < 7; j++) fe += K[j * 7 + i] * E[j];
+          const wt = Math.max(Math.max(Math.abs(y[i]), Math.abs(ynew[i])), thr);
+          err = Math.max(err, Math.abs(fe) / wt);
+        }
+        err *= absh;
+        if (err <= rtol) break;
+        nRej++;
+        if (absh <= hmin) { aborted = 'paso mínimo alcanzado en t=' + t; break; }
+        if (nofailed) { nofailed = false; absh = Math.max(hmin, absh * Math.max(0.1, 0.8 * Math.pow(rtol / err, pow))); }
+        else absh = Math.max(hmin, 0.5 * absh);
+        h = absh; done = false;
+      }
+      if (aborted) break;
+
+      // indicador de rigidez (estimación de Shampine con las etapas 6 y 7)
+      {
+        let nd = 0, ny = 0;
+        for (let i = 0; i < 7; i++) {
+          const wt = Math.max(Math.max(Math.abs(y[i]), Math.abs(ynew[i])), thr);
+          nd = Math.max(nd, Math.abs(K[42 + i] - K[35 + i]) / wt);
+          ny = Math.max(ny, Math.abs(ynew[i] - arg6[i]) / wt);
+        }
+        if (ny > 0) hrhoMax = Math.max(hrhoMax, h * nd / ny);
+      }
+
+      const st = { t, h, y: Float64Array.from(y), K };
+      steps.push(st);
+      const tnew = t + h;
+      const gnew = evFun(ynew);
+
+      let ended = false;
+      if (gold < 0 && gnew >= 0) {
+        // localizar el cruce con el interpolante (bisección sobre s)
+        let lo = 0, hi = 1;
+        const w = new Float64Array(7);
+        for (let it = 0; it < 80 && hi - lo > 1e-16; it++) {
+          const mid = 0.5 * (lo + hi);
+          dense(st, mid, w);
+          if (evFun(w) < 0) lo = mid; else hi = mid;
+        }
+        const se = hi;
+        for (let k = 1; k < refine; k++) {
+          const s = se * k / refine; const w2 = new Float64Array(7); dense(st, s, w2);
+          T.push(t + s * h); Z.push(w2);
+        }
+        ze = new Float64Array(7); dense(st, se, ze);
+        te = t + se * h; reached = true; ended = true;
+        T.push(te); Z.push(Float64Array.from(ze));
+        st.sEnd = se;
+      } else {
+        for (let k = 1; k < refine; k++) {
+          const s = k / refine; const w2 = new Float64Array(7); dense(st, s, w2);
+          T.push(t + s * h); Z.push(w2);
+        }
+        T.push(tnew); Z.push(Float64Array.from(ynew));
+        st.sEnd = 1;
+      }
+      if (ended) break;
+      if (steps.length >= opt.maxSteps) { aborted = 'límite de pasos'; break; }
+
+      if (nofailed) {
+        const temp = 1.25 * Math.pow(err / rtol, pow);
+        absh = temp > 0.2 ? absh / temp : 5 * absh;
+      }
+      t = tnew; y.set(ynew); K1 = Float64Array.from(K.subarray(42, 49)); gold = gnew;
+    }
+
+    const tEnd = T[T.length - 1];
+    const zEnd = Z[Z.length - 1];
+    return {
+      inp: Object.assign({}, inp), opt, T, Z, steps, reached, te, ze, tEnd, zEnd, aborted,
+      stats: { nSteps: steps.length, nRej, nfev, hrhoMax }
+    };
+  }
+
+  // Salida (11 columnas, igual que el CSV de MATLAB) a partir de un estado z
+  function rowOut(z, inp, t) {
+    const CA = z[0] / V, CB = z[1] / V, CR = z[2] / V, Tk = z[6];
+    const k1 = k01 * Math.exp(-E1 / (R * Tk)), k2 = k02 * Math.exp(-E2 / (R * Tk));
+    const r1 = k1 * CA * CB, r2 = k2 * CR * CB;
+    return [t, CA, CB, CR, z[3] / V, z[4] / V, z[5] / V, Tk, r1, r2, (inp.CA0 - CA) / inp.CA0];
+  }
+
+  function table(sol) {
+    const out = new Array(sol.T.length);
+    for (let i = 0; i < sol.T.length; i++) out[i] = rowOut(sol.Z[i], sol.inp, sol.T[i]);
+    return out;
+  }
+
+  function evalAt(sol, t) {
+    const st = sol.steps;
+    let lo = 0, hi = st.length - 1;
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (st[mid].t <= t) lo = mid; else hi = mid - 1; }
+    const s = Math.min(1, Math.max(0, (t - st[lo].t) / st[lo].h));
+    return dense(st[lo], s, new Float64Array(7));
+  }
+
+  // ---- Verificaciones internas (invariantes lineales y balance de energía) ----
+  function invariants(sol) {
+    const { CA0, CB0, T0_C } = sol.inp, T0 = T0_C + 273.15;
+    const nA0 = CA0 * V, nB0 = CB0 * V;
+    const r = { I1: 0, I2: 0, I3: 0, I4: 0, I5: 0, minConc: Infinity, mono: true };
+    let prev = null;
+    for (const z of sol.Z) {
+      r.I1 = Math.max(r.I1, Math.abs(z[0] + z[3] - nA0) / nA0);                 // C_A + C_S = C_A0
+      r.I2 = Math.max(r.I2, Math.abs(z[3] - z[2] - z[4]) / nA0);                // n_S = n_R + n_Y
+      r.I3 = Math.max(r.I3, Math.abs(z[4] - z[5]) / nA0);                       // n_Y = n_Z
+      r.I4 = Math.max(r.I4, Math.abs(z[1] + z[3] + z[4] - nB0) / nB0);          // C_B + C_S + C_Y = C_B0
+      const dT = (-dH1 * z[3] / V - dH2 * z[4] / V) / rhocp;                    // balance de energía
+      r.I5 = Math.max(r.I5, Math.abs(z[6] - T0 - dT));                          // K
+      for (let i = 0; i < 6; i++) r.minConc = Math.min(r.minConc, z[i] / V);
+      if (prev) {
+        const tolm = 1e-9;
+        if (z[0] > prev[0] + tolm || z[1] > prev[1] + tolm || z[3] < prev[3] - tolm || z[4] < prev[4] - tolm ||
+          z[5] < prev[5] - tolm || z[6] < prev[6] - 1e-9) r.mono = false;
+      }
+      prev = z;
+    }
+    r.ok = r.I1 < 1e-9 && r.I2 < 1e-9 && r.I3 < 1e-9 && r.I4 < 1e-9 && r.I5 < 1e-8 && r.minConc > -1e-9 && r.mono;
+    return r;
+  }
+
+  function convergence(inp) {
+    const facs = [1, 0.1, 0.01, 0.001];
+    const runs = facs.map(f => {
+      const s = solve(inp, { rtol: M.RelTol * f, atol: M.AbsTol * f });
+      return { f, te: s.tEnd, reached: s.reached, T: s.zEnd[6], CA: s.zEnd[0] / V, steps: s.stats.nSteps };
+    });
+    const ref = runs[runs.length - 1];
+    runs.forEach(r => {
+      r.dte = Math.abs(r.te - ref.te) / Math.abs(ref.te);
+      r.dT = Math.abs(r.T - ref.T);
+      r.dCA = Math.abs(r.CA - ref.CA) / Math.abs(ref.CA || 1);
+    });
+    return runs;
+  }
+
+  // ---- CSV (exportación y comparación con MATLAB) ----
+  function toCSV(sol) {
+    const rows = table(sol).map(r => r.map(v => String(v)).join(','));
+    return HEADERS.join(',') + '\n' + rows.join('\n') + '\n';
+  }
+
+  function parseCSV(text) {
+    const lines = text.replace(/\r/g, '').split('\n').filter(l => l.trim().length);
+    if (lines.length < 2) throw new Error('El archivo no contiene filas de datos.');
+    const header = lines[0].split(',').map(s => s.trim().replace(/^"|"$/g, ''));
+    const rows = [];
+    for (let i = 1; i < lines.length; i++) {
+      const p = lines[i].split(',').map(Number);
+      if (p.length < 11 || p.slice(0, 11).some(v => !isFinite(v))) throw new Error('Fila ' + (i + 1) + ' no válida (se esperan 11 columnas numéricas).');
+      rows.push(p.slice(0, 11));
+    }
+    if (header.length < 11) throw new Error('Se esperan 11 columnas (' + HEADERS.join(', ') + ').');
+    return { header, rows };
+  }
+
+  function csvCase(csv) {
+    const r0 = csv.rows[0];
+    return { T0_C: r0[7] - 273.15, CA0: r0[1], CB0: r0[2] };
+  }
+
+  function sameCase(a, b, tol) {
+    tol = tol || 1e-6;
+    return Math.abs(a.T0_C - b.T0_C) < 1e-4 && Math.abs(a.CA0 - b.CA0) < tol && Math.abs(a.CB0 - b.CB0) < tol;
+  }
+
+  function compare(sol, csv, tolRel) {
+    const rows = csv.rows, n = rows.length;
+    const names = HEADERS.slice(1);
+    const mine = rows.map(r => rowOut(evalAt(sol, r[0]), sol.inp, r[0]));
+    const out = [];
+    for (let c = 1; c < 11; c++) {
+      let maxAbs = 0, maxRel = 0, sse = 0, lo = Infinity, hi = -Infinity, maxRef = 0;
+      for (let i = 0; i < n; i++) maxRef = Math.max(maxRef, Math.abs(rows[i][c]));
+      const floor = 1e-3 * maxRef;
+      for (let i = 0; i < n; i++) {
+        const ref = rows[i][c], d = Math.abs(mine[i][c] - ref);
+        maxAbs = Math.max(maxAbs, d);
+        maxRel = Math.max(maxRel, d / Math.max(Math.abs(ref), floor, 1e-300));
+        sse += d * d; lo = Math.min(lo, ref); hi = Math.max(hi, ref);
+      }
+      const rmse = Math.sqrt(sse / n);
+      const last = n - 1;
+      out.push({
+        name: names[c - 1], maxAbs, maxRel, rmse, nrmse: hi > lo ? rmse / (hi - lo) : 0,
+        finalRef: rows[last][c], finalMine: mine[last][c], finalDiff: Math.abs(mine[last][c] - rows[last][c])
+      });
+    }
+    const tRef = rows[n - 1][0];
+    const teDiff = Math.abs(sol.tEnd - tRef), teRel = teDiff / Math.max(tRef, 1e-300);
+    const worst = Math.max(...out.map(o => o.maxRel));
+    return { n, out, tRef, tMine: sol.tEnd, teDiff, teRel, worst, pass: worst <= tolRel && teRel <= tolRel, tol: tolRel };
+  }
+
+  const api = { M, RANGES, ORIG, HEADERS, rhs, solve, dense, evalAt, rowOut, table, invariants, convergence,
+    toCSV, parseCSV, csvCase, sameCase, compare, checkInputs, evFun, A, E, BI };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.BR = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+(function () {
+'use strict';
+var BR = window.BR, M = BR.M;
+function $(s, r) { return (r || document).querySelector(s); }
+function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+var NF = {};
+function nf(d) { return NF[d] || (NF[d] = new Intl.NumberFormat('es', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: false })); }
+function f(v, d) { return nf(d == null ? 2 : d).format(v); }
+function fe(v, d) { if (v === 0) return '0'; return v.toExponential(d == null ? 3 : d).replace('.', ','); }
+function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
+function css(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+var RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+var COL = {};
+['--s1','--s2','--s3','--s4','--s5','--s6','--sT','--sR1','--sR2','--fg','--fg-2','--fg-3','--line','--line-2','--green','--blue','--warn','--bad'].forEach(function (n) { COL[n] = css(n); });
+var SPECIES = [
+  { key: 'A', col: 1, color: COL['--s1'] }, { key: 'B', col: 2, color: COL['--s2'] }, { key: 'R', col: 3, color: COL['--s3'] },
+  { key: 'S', col: 4, color: COL['--s4'] }, { key: 'Y', col: 5, color: COL['--s5'] }, { key: 'Z', col: 6, color: COL['--s6'], dash: [7, 4] }
+];
+
+var st = { inp: { T0_C: BR.ORIG.T0_C, CA0: BR.ORIG.CA0, CB0: BR.ORIG.CB0 }, sol: null, tab: null, inv: null, csv: null, csvName: '',
+  cmp: null, hist: [], play: { t: 0, on: false, speed: 1, last: 0 }, anim: !RM, focus: null, runMs: 0, runN: 0, ovl: false, vis: {}, dl: undefined };
+
+// ---------- Gráficas (canvas) ----------
+function niceTicks(lo, hi, n) {
+  if (!(hi > lo)) hi = lo + 1;
+  var span = hi - lo, s0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(s0))), nr = s0 / mag;
+  var step = (nr < 1.5 ? 1 : nr < 3 ? 2 : nr < 7 ? 5 : 10) * mag;
+  var t = [], v = Math.ceil(lo / step - 1e-9) * step;
+  for (; v <= hi + step * 1e-9; v += step) t.push(+v.toPrecision(12));
+  return { ticks: t, step: step };
+}
+function Chart(host, cfg) {
+  this.host = host; this.cv = host.querySelector('canvas'); this.ctx = this.cv.getContext('2d'); this.tip = host.querySelector('.tip');
+  this.cfg = cfg; this.d = null; this.hover = null; this.cursor = null; this.w = 0; this.h = 0;
+  this.pad = { l: 66, r: 16, t: 14, b: 46 };
+  var self = this;
+  if (window.ResizeObserver) new ResizeObserver(function () { self.resize(); }).observe(host); else window.addEventListener('resize', function () { self.resize(); });
+  this.cv.addEventListener('pointermove', function (e) { self.onMove(e, false); });
+  this.cv.addEventListener('pointerdown', function (e) { self.onMove(e, true); });
+  this.cv.addEventListener('pointerleave', function () { self.hover = null; self.tip.hidden = true; self.draw(); });
+  this.resize();
+}
+Chart.prototype.resize = function () {
+  var r = this.host.getBoundingClientRect(); var dpr = window.devicePixelRatio || 1;
+  this.w = Math.max(10, r.width); this.h = Math.max(10, r.height);
+  this.cv.width = Math.round(this.w * dpr); this.cv.height = Math.round(this.h * dpr);
+  this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0); this.draw();
+};
+Chart.prototype.set = function (d) { this.d = d; this.draw(); };
+Chart.prototype.extent = function () {
+  var d = this.d, lo = Infinity, hi = -Infinity;
+  d.series.forEach(function (s) { if (!s.vis) return; for (var i = 0; i < s.y.length; i++) { var v = s.y[i]; if (v < lo) lo = v; if (v > hi) hi = v; } });
+  if (d.hline != null) { hi = Math.max(hi, d.hline.v); lo = Math.min(lo, d.hline.v); }
+  if (!isFinite(lo)) { lo = 0; hi = 1; }
+  if (d.zero) { lo = 0; hi = hi * 1.06 || 1; } else { var sp = Math.max(hi - lo, 0.5), pd = sp * 0.08; lo -= pd; hi += pd; }
+  var nt = niceTicks(lo, hi, 5);
+  if (d.zero) { hi = Math.max(hi, nt.ticks[nt.ticks.length - 1]); }
+  return { lo: lo, hi: hi, ticks: nt.ticks };
+};
+Chart.prototype.geom = function () {
+  var P = this.pad, ex = this.extent(), d = this.d, self = this;
+  var pw = this.w - P.l - P.r, ph = this.h - P.t - P.b;
+  return { ex: ex, pw: pw, ph: ph, X: function (v) { return P.l + v / d.xmax * pw; }, Y: function (v) { return P.t + ph - (v - ex.lo) / (ex.hi - ex.lo) * ph; } };
+};
+Chart.prototype.draw = function () {
+  var d = this.d, ctx = this.ctx; if (!d || !this.w) return;
+  var P = this.pad, g = this.geom(), X = g.X, Y = g.Y, ex = g.ex, self = this;
+  ctx.clearRect(0, 0, this.w, this.h);
+  ctx.font = '11px "JetBrains Mono", ui-monospace, monospace';
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  // rejilla y ejes
+  ctx.strokeStyle = 'rgba(120,150,210,.14)'; ctx.lineWidth = 1; ctx.fillStyle = COL['--fg-3'];
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  ex.ticks.forEach(function (v) { var y = Math.round(Y(v)) + .5; if (y < P.t - 1 || y > P.t + g.ph + 1) return; ctx.beginPath(); ctx.moveTo(P.l, y); ctx.lineTo(P.l + g.pw, y); ctx.stroke(); ctx.fillText(d.yfmt(v), P.l - 8, y); });
+  var xt = niceTicks(0, d.xmax, Math.max(3, Math.floor(g.pw / 90)));
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  xt.ticks.forEach(function (v) { var x = Math.round(X(v)) + .5; ctx.beginPath(); ctx.moveTo(x, P.t); ctx.lineTo(x, P.t + g.ph); ctx.stroke(); ctx.fillText(f(v, xt.step < 1 ? 1 : 0), x, P.t + g.ph + 6); });
+  ctx.strokeStyle = COL['--line-2']; ctx.beginPath(); ctx.moveTo(P.l + .5, P.t); ctx.lineTo(P.l + .5, P.t + g.ph + .5); ctx.lineTo(P.l + g.pw, P.t + g.ph + .5); ctx.stroke();
+  // títulos de ejes
+  ctx.fillStyle = COL['--fg-2']; ctx.font = '12px "Exo 2", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText(d.xlabel, P.l + g.pw / 2, this.h - 6);
+  ctx.save(); ctx.translate(13, P.t + g.ph / 2); ctx.rotate(-Math.PI / 2); ctx.fillText(d.ylabel, 0, 0); ctx.restore();
+  // recorte al área de trazado
+  ctx.save(); ctx.beginPath(); ctx.rect(P.l, P.t - 4, g.pw + 2, g.ph + 8); ctx.clip();
+  if (d.hline) { ctx.setLineDash([6, 5]); ctx.strokeStyle = COL['--warn']; ctx.lineWidth = 1.2; var yh = Y(d.hline.v); ctx.beginPath(); ctx.moveTo(P.l, yh); ctx.lineTo(P.l + g.pw, yh); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = COL['--warn']; ctx.textAlign = 'left'; ctx.font = '11px "JetBrains Mono", monospace'; ctx.fillText(d.hline.label, P.l + 8, yh - 12); }
+  // puntos de MATLAB (solo comparación)
+  if (d.refOn) d.series.forEach(function (s) { if (!s.vis || !s.ref) return; ctx.strokeStyle = s.color; ctx.lineWidth = 1.4; ctx.globalAlpha = .9; var step = Math.max(1, Math.floor(s.ref.x.length / 70)); for (var i = 0; i < s.ref.x.length; i += step) { ctx.beginPath(); ctx.arc(X(s.ref.x[i]), Y(s.ref.y[i]), 3.2, 0, 6.2832); ctx.stroke(); } ctx.globalAlpha = 1; });
+  d.series.forEach(function (s) {
+    if (!s.vis) return;
+    ctx.globalAlpha = (st.focus && d.focusable && st.focus !== s.key) ? .2 : 1;
+    ctx.strokeStyle = s.color; ctx.lineWidth = (st.focus === s.key && d.focusable) ? 3.2 : 2; ctx.setLineDash(s.dash || []);
+    ctx.beginPath(); for (var i = 0; i < d.x.length; i++) { var px = X(d.x[i]), py = Y(s.y[i]); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); } ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+  });
+  ctx.restore();
+  // marcador de parada
+  if (d.event) {
+    var xe = X(d.xmax); ctx.setLineDash([2, 4]); ctx.strokeStyle = COL['--green']; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(xe - .5, P.t); ctx.lineTo(xe - .5, P.t + g.ph); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = COL['--green']; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.font = '11px "JetBrains Mono", monospace'; ctx.fillText('parada', xe - 6, P.t + 2);
+  }
+  // cursor de reproducción
+  if (this.cursor != null && this.cursor >= 0 && this.cursor <= d.xmax) {
+    var xc = X(this.cursor); ctx.strokeStyle = COL['--green']; ctx.lineWidth = 1.3; ctx.shadowColor = COL['--green']; ctx.shadowBlur = 8;
+    ctx.beginPath(); ctx.moveTo(xc, P.t); ctx.lineTo(xc, P.t + g.ph); ctx.stroke(); ctx.shadowBlur = 0;
+    ctx.fillStyle = COL['--green']; ctx.beginPath(); ctx.moveTo(xc - 5, P.t - 4); ctx.lineTo(xc + 5, P.t - 4); ctx.lineTo(xc, P.t + 3); ctx.closePath(); ctx.fill();
+  }
+  // cruz de lectura
+  if (this.hover != null) {
+    var i = this.hover, xh = X(d.x[i]); ctx.strokeStyle = 'rgba(233,242,255,.55)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(xh, P.t); ctx.lineTo(xh, P.t + g.ph); ctx.stroke(); ctx.setLineDash([]);
+    d.series.forEach(function (s) { if (!s.vis) return; ctx.fillStyle = s.color; ctx.strokeStyle = '#04070d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(xh, Y(s.y[i]), 4, 0, 6.2832); ctx.stroke(); ctx.fill(); });
+  }
+};
+Chart.prototype.onMove = function (e, pick) {
+  var d = this.d; if (!d) return;
+  var r = this.cv.getBoundingClientRect(), P = this.pad, pw = this.w - P.l - P.r;
+  var xv = clamp((e.clientX - r.left - P.l) / pw, 0, 1) * d.xmax;
+  var lo = 0, hi = d.x.length - 1; while (lo < hi) { var m = (lo + hi) >> 1; if (d.x[m] < xv) lo = m + 1; else hi = m; }
+  if (lo > 0 && Math.abs(d.x[lo - 1] - xv) < Math.abs(d.x[lo] - xv)) lo--;
+  this.hover = lo; this.draw();
+  var tip = this.tip; tip.textContent = '';
+  tip.appendChild(el('div', 'th', 't = ' + f(d.x[lo], 3) + ' min (' + f(d.x[lo] * 60, 1) + ' s)'));
+  d.series.forEach(function (s) { if (!s.vis) return; var row = el('div', 'tr'); var a = el('span'); var sw = el('i'); sw.style.background = s.color; a.appendChild(sw); a.appendChild(document.createTextNode(s.name)); var b = el('b', null, d.vfmt(s.y[lo]) + ' ' + s.unit); row.appendChild(a); row.appendChild(b); tip.appendChild(row); });
+  tip.hidden = false;
+  var px = e.clientX - r.left, tw = tip.offsetWidth; var left = px + 16; if (left + tw > this.w - 4) left = px - tw - 16; tip.style.left = Math.max(4, left) + 'px'; tip.style.top = '12px';
+  if (pick) seek(d.x[lo] * 60);
+};
+var charts = {};
+function legend(id, chart, items, focusable) {
+  var box = $(id); box.textContent = '';
+  items.forEach(function (s) {
+    var b = el('button', 'lg'); b.type = 'button'; b.setAttribute('aria-pressed', s.vis ? 'true' : 'false'); b.style.setProperty('--c', s.color);
+    var i = el('i', s.dash ? 'dash' : ''); b.appendChild(i); b.appendChild(document.createTextNode(s.name + ' [' + s.unit + ']'));
+    b.addEventListener('click', function () { s.vis = !s.vis; st.vis[s.id] = s.vis; b.setAttribute('aria-pressed', s.vis ? 'true' : 'false'); chart.draw(); });
+    box.appendChild(b);
+  });
+}
+
+// ---------- Cálculo y presentación ----------
+function inputsFromUI() {
+  var v = { T0_C: parseFloat($('#nT').value), CA0: parseFloat($('#nA').value), CB0: parseFloat($('#nB').value) };
+  var names = { T0_C: 'T₀ (160 a 200 °C)', CA0: 'C_A0 (1,0 a 4,0 mol/L)', CB0: 'C_B0 (1,0 a 5,0 mol/L)' };
+  var ids = { T0_C: '#nT', CA0: '#nA', CB0: '#nB' }, bad = [];
+  Object.keys(v).forEach(function (k) {
+    var r = BR.RANGES[k], ok = isFinite(v[k]) && v[k] >= r[0] && v[k] <= r[1];
+    $(ids[k]).classList.toggle('err', !ok); if (!ok) bad.push(names[k]);
+  });
+  var e = $('#inErr');
+  if (bad.length) { e.textContent = 'Valor fuera de rango o vacío: ' + bad.join('; ') + '.'; e.hidden = false; } else e.hidden = true;
+  var w = $('#inWarn');
+  if (!bad.length && (v.CA0 <= 1 + 1e-12 || v.CB0 <= 1 + 1e-12)) { w.textContent = 'Con C_A0 ≤ 1,0 o C_B0 ≤ 1,0 mol/L el objetivo C_S = 1,00 mol/L no puede alcanzarse en tiempo finito; la simulación terminará en 100 000 s.'; w.hidden = false; } else w.hidden = true;
+  if (isFinite(v.T0_C)) $('#tK').textContent = '= ' + f(v.T0_C + 273.15, 2) + ' K (cálculo interno)';
+  if (isFinite(v.T0_C) && v.T0_C >= BR.RANGES.T0_C[0] && v.T0_C <= BR.RANGES.T0_C[1]) { var t0s = String(v.T0_C); $('#refB').textContent = 'Batch(' + t0s + ')'; $('#refT').textContent = t0s.replace('.', ','); $('#refF').textContent = 'Batch_referencia_T0_' + t0s + 'C.csv'; }
+  return bad.length ? null : v;
+}
+function run() {
+  var inp = inputsFromUI(); if (!inp) { toast('Corrige los valores marcados antes de ejecutar.'); return; }
+  var t0 = performance.now();
+  var sol = BR.solve(inp);            // integración numérica completa en cada ejecución
+  st.runMs = performance.now() - t0;
+  if (sol.aborted) { toast('La integración se detuvo: ' + sol.aborted); }
+  st.inp = inp; st.sol = sol; st.tab = BR.table(sol); st.inv = BR.invariants(sol); st.runN++;
+  st.hist.unshift({ n: st.runN, inp: inp, tEnd: sol.tEnd, reached: sol.reached, Tf: sol.zEnd[6] - 273.15, dT: sol.zEnd[6] - (inp.T0_C + 273.15), X: (inp.CA0 - sol.zEnd[0] / M.V) / inp.CA0 });
+  if (st.hist.length > 8) st.hist.pop();
+  st.inp = inp; st.focus = null; $$('.sp-row').forEach(function (r) { r.setAttribute('aria-pressed', 'false'); });
+  renderKPIs(); updateCharts(); renderTable(); renderDiag(); renderHist(); doCompare();
+  $('#runInfo').textContent = 'Ejecución #' + st.runN + ' · calculada en ' + f(st.runMs, 1) + ' ms';
+  $$('.kpi').forEach(function (k) { k.classList.remove('pulse'); void k.offsetWidth; k.classList.add('pulse'); });
+  st.play.t = 0; applyTime(0); setPlaying(st.anim);
+  if (!st.anim) { st.play.t = sol.tEnd; applyTime(sol.tEnd); }
+}
+function renderKPIs() {
+  var s = st.sol, z = s.zEnd, inp = s.inp, T0 = inp.T0_C + 273.15;
+  $('#kT').innerHTML = f(s.tEnd, 1) + '<small>s</small>'; $('#kTs').textContent = f(s.tEnd / 60, 2) + ' min' + (s.reached ? '' : ' · límite t_max');
+  $('#kTf').innerHTML = f(z[6] - 273.15, 2) + '<small>°C</small>'; $('#kTfs').textContent = f(z[6], 2) + ' K';
+  $('#kDT').innerHTML = '+' + f(z[6] - T0, 2) + '<small>K</small>'; $('#kDTs').textContent = 'T_final − T₀, T₀ = ' + f(inp.T0_C, 1) + ' °C';
+  var X = (inp.CA0 - z[0] / M.V) / inp.CA0; $('#kX').innerHTML = f(100 * X, 2) + '<small>%</small>'; $('#kXs').textContent = 'X_A = ' + f(X, 5) + ' · C_A = ' + f(z[0] / M.V, 4) + ' mol/L';
+  var o = $('#kObj'); o.textContent = '';
+  var b = el('span', 'status ' + (s.reached ? 'ok' : 'warn'));
+  b.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-' + (s.reached ? 'check' : 'alert') + '"/></svg>';
+  b.appendChild(document.createTextNode(s.reached ? 'Alcanzado' : 'No alcanzado')); o.appendChild(b);
+  $('#kObjs').textContent = s.reached ? 'C_S = ' + f(z[3] / M.V, 4) + ' mol/L a t = ' + f(s.tEnd, 1) + ' s' : 'C_S llegó a ' + f(z[3] / M.V, 4) + ' mol/L en ' + f(M.tmax, 0) + ' s (t_max)';
+}
+function seriesFor(id, name, color, unit, dash, arr, key) { return { id: id, key: key, name: name, color: color, unit: unit, dash: dash, y: arr, vis: st.vis[id] !== false }; }
+function updateCharts() {
+  var tab = st.tab, x = tab.map(function (r) { return r[0] / 60; }), xmax = x[x.length - 1];
+  var ev = st.sol.reached;
+  var s1 = SPECIES.map(function (sp) { return seriesFor('c' + sp.key, sp.key, sp.color, 'mol/L', sp.dash, tab.map(function (r) { return r[sp.col]; }), sp.key); });
+  var s2 = [seriesFor('T', 'T', COL['--sT'], '°C', null, tab.map(function (r) { return r[7] - 273.15; }), 'T')];
+  var s3 = [seriesFor('r1', 'r₁', COL['--sR1'], 'mol/(L·s)', null, tab.map(function (r) { return r[8]; }), 'r1'), seriesFor('r2', 'r₂', COL['--sR2'], 'mol/(L·s)', null, tab.map(function (r) { return r[9]; }), 'r2')];
+  attachRefs([s1, s2, s3]);
+  charts.c1.set({ x: x, xmax: xmax, series: s1, zero: true, xlabel: 'Tiempo [min]', ylabel: 'Concentración [mol/L]', yfmt: function (v) { return f(v, 1); }, vfmt: function (v) { return f(v, 5); }, hline: { v: M.CS_obj, label: 'C_S objetivo = 1,00 mol/L' }, event: ev, focusable: true, refOn: st.ovl });
+  charts.c2.set({ x: x, xmax: xmax, series: s2, zero: false, xlabel: 'Tiempo [min]', ylabel: 'Temperatura [°C]', yfmt: function (v) { return f(v, 1); }, vfmt: function (v) { return f(v, 4); }, event: ev, refOn: st.ovl });
+  charts.c3.set({ x: x, xmax: xmax, series: s3, zero: true, xlabel: 'Tiempo [min]', ylabel: 'Velocidad de reacción [mol/(L·s)]', yfmt: function (v) { return v === 0 ? '0' : fe(v, 1); }, vfmt: function (v) { return fe(v, 4); }, event: ev, refOn: st.ovl });
+  legend('#lg1', charts.c1, s1); legend('#lg2', charts.c2, s2); legend('#lg3', charts.c3, s3);
+}
+function attachRefs(groups) {
+  if (!st.csv || !st.sol || !BR.sameCase(BR.csvCase(st.csv), st.sol.inp)) return;
+  var rows = st.csv.rows, x = rows.map(function (r) { return r[0] / 60; });
+  groups[0].forEach(function (s, i) { s.ref = { x: x, y: rows.map(function (r) { return r[1 + i]; }) }; });
+  groups[1][0].ref = { x: x, y: rows.map(function (r) { return r[7] - 273.15; }) };
+  groups[2][0].ref = { x: x, y: rows.map(function (r) { return r[8]; }) };
+  groups[2][1].ref = { x: x, y: rows.map(function (r) { return r[9]; }) };
+}
+var TCOLS = [['t', 's'], ['C_A', 'mol/L'], ['C_B', 'mol/L'], ['C_R', 'mol/L'], ['C_S', 'mol/L'], ['C_Y', 'mol/L'], ['C_Z', 'mol/L'], ['T', 'K'], ['r₁', 'mol/(L·s)'], ['r₂', 'mol/(L·s)'], ['X_A', '—']];
+function renderTable() {
+  var tab = st.tab, h = '<thead><tr>' + TCOLS.map(function (c) { return '<th>' + c[0] + '<small>' + c[1] + '</small></th>'; }).join('') + '</tr></thead><tbody>';
+  var cap = Math.min(tab.length, 3000);
+  for (var i = 0; i < cap; i++) { var r = tab[i]; h += '<tr data-i="' + i + '"><td>' + f(r[0], 4) + '</td>'; for (var c = 1; c <= 6; c++) h += '<td>' + f(r[c], 6) + '</td>'; h += '<td>' + f(r[7], 4) + '</td><td>' + fe(r[8], 4) + '</td><td>' + fe(r[9], 4) + '</td><td>' + f(r[10], 6) + '</td></tr>'; }
+  $('#tbl').innerHTML = h + '</tbody>';
+  $('#tbInfo').textContent = tab.length + ' filas (pasos adaptativos del integrador con Refine = 4, como ode45). Las mismas 11 columnas del CSV de MATLAB.';
+  $('#csvText').value = '';
+}
+function renderDiag() {
+  var v = st.inv, rows = [
+    ['C_A + C_S = C_A0', v.I1, 1e-9, '', 'rel'], ['n_S = n_R + n_Y', v.I2, 1e-9, '', 'rel'], ['n_Y = n_Z', v.I3, 1e-9, '', 'rel'],
+    ['C_B + C_S + C_Y = C_B0', v.I4, 1e-9, '', 'rel'], ['ρ·c_p·(T − T₀) = −ΔH₁·C_S − ΔH₂·C_Y', v.I5, 1e-8, ' K', 'abs']];
+  var h = '<thead><tr><th>Invariante</th><th>Residuo máx.</th><th></th></tr></thead><tbody>';
+  rows.forEach(function (r) { var ok = r[1] <= r[2]; h += '<tr><td style="text-align:left">' + r[0] + '</td><td>' + fe(r[1], 2) + r[3] + '</td><td class="' + (ok ? 't-ok' : 't-bad') + '">' + (ok ? 'cumple' : 'revisar') + '</td></tr>'; });
+  var okc = v.minConc > -1e-9;
+  h += '<tr><td style="text-align:left">Concentraciones ≥ 0</td><td>mín. ' + fe(v.minConc, 2) + '</td><td class="' + (okc ? 't-ok' : 't-bad') + '">' + (okc ? 'cumple' : 'revisar') + '</td></tr>';
+  h += '<tr><td style="text-align:left">Monotonía (C_A, C_B ↓; C_S, C_Y, C_Z, T ↑)</td><td></td><td class="' + (v.mono ? 't-ok' : 't-bad') + '">' + (v.mono ? 'cumple' : 'revisar') + '</td></tr></tbody>';
+  $('#invT').innerHTML = h;
+  var s = st.sol.stats, kv = $('#stats');
+  var hr = s.hrhoMax, stiff = hr > 3.3;
+  kv.innerHTML = '<dt>Pasos aceptados</dt><dd>' + s.nSteps + '</dd><dt>Pasos rechazados</dt><dd>' + s.nRej + '</dd><dt>Evaluaciones de f</dt><dd>' + s.nfev + '</dd>' +
+    '<dt>h·ρ(J) máx. (estimación)</dt><dd class="' + (stiff ? 't-warn' : 't-ok') + '">' + f(hr, 3) + ' (límite de estabilidad ≈ 3,3)</dd>' +
+    '<dt>Rigidez</dt><dd>' + (stiff ? 'posible: revisar con un método implícito' : 'no detectada: el paso lo fija la precisión') + '</dd>' +
+    '<dt>Tiempo de cálculo</dt><dd>' + f(st.runMs, 1) + ' ms</dd>';
+}
+var PAR = [['R', '8,314', 'J/(mol·K)'], ['k₀₁', '8110', 'L/(mol·s)'], ['k₀₂', '9730', 'L/(mol·s)'], ['E₁', '75 000', 'J/mol'], ['E₂', '66 000', 'J/mol'],
+  ['ΔH₁', '−41 000', 'J/mol (por mol de avance)'], ['ΔH₂', '−36 000', 'J/mol (por mol de avance)'], ['c_p', '1,23 cal/(g·K) = 5,14632', 'J/(g·K)'], ['ρ', '1020', 'g/L'], ['V', '1900', 'L'],
+  ['C_S,obj', '1,00', 'mol/L'], ['t_max', '100 000', 's'], ['RelTol', '1e-8', '—'], ['AbsTol', '1e-10 (escalar)', '—']];
+var DIM = [['k = k₀·exp(−E/(R·T))', 'E/(R·T) = (J/mol)/((J/(mol·K))·K) es adimensional; k₀ en L/(mol·s) (orden 2)', 'L/(mol·s)'],
+  ['r = k·C·C', 'L/(mol·s) · mol/L · mol/L', 'mol/(L·s)'], ['V·r', 'L · mol/(L·s)', 'mol/s = dn/dt'], ['r·ΔH', 'mol/(L·s) · J/mol', 'J/(L·s)'],
+  ['ρ·c_p', 'g/L · J/(g·K)', 'J/(L·K)'], ['dT/dt = −Σ r·ΔH / (ρ·c_p)', '(J/(L·s)) / (J/(L·K))', 'K/s']];
+function staticTables() {
+  $('#parT').innerHTML = '<thead><tr><th>Símbolo</th><th>Valor</th><th>Unidad</th></tr></thead><tbody>' + PAR.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td style="text-align:left">' + r[2] + '</td></tr>'; }).join('') + '</tbody>';
+  $('#dimT').innerHTML = '<thead><tr><th>Término</th><th>Análisis</th><th>Resultado</th></tr></thead><tbody>' + DIM.map(function (r) { return '<tr><td>' + r[0] + '</td><td style="text-align:left">' + r[1] + '</td><td class="t-ok" style="text-align:left">' + r[2] + ' ✓</td></tr>'; }).join('') + '</tbody>';
+}
+function renderHist() {
+  var h = '<thead><tr><th>#</th><th>T₀ [°C]</th><th>C_A0</th><th>C_B0</th><th>t parada [s]</th><th>T final [°C]</th><th>ΔT [K]</th><th>X_A</th><th>Objetivo</th><th></th></tr></thead><tbody>';
+  st.hist.forEach(function (r, i) { h += '<tr><td>' + r.n + '</td><td>' + f(r.inp.T0_C, 1) + '</td><td>' + f(r.inp.CA0, 2) + '</td><td>' + f(r.inp.CB0, 2) + '</td><td>' + f(r.tEnd, 1) + '</td><td>' + f(r.Tf, 2) + '</td><td>' + f(r.dT, 2) + '</td><td>' + f(r.X, 4) + '</td><td class="' + (r.reached ? 't-ok' : 't-warn') + '">' + (r.reached ? 'alcanzado' : 'no alcanzado') + '</td><td><button class="btn sm" type="button" data-h="' + i + '">Cargar</button></td></tr>'; });
+  $('#hist').innerHTML = h + '</tbody>';
+}
+
+// ---------- Reproducción y reactor ----------
+var bubs = [];
+function buildBubbles() {
+  var g = $('#bubs'), ns = 'http://www.w3.org/2000/svg';
+  for (var i = 0; i < 16; i++) {
+    var c = document.createElementNS(ns, 'circle'); var r = 2 + (i * 7 % 4);
+    c.setAttribute('cx', 88 + (i * 53 % 150)); c.setAttribute('cy', 338); c.setAttribute('r', r); c.setAttribute('fill', 'none'); c.setAttribute('stroke', 'rgba(220,250,255,.9)'); c.setAttribute('stroke-width', '1.2');
+    c.setAttribute('class', 'bub'); c.style.setProperty('--d', (2 + (i * 37 % 20) / 10) + 's'); c.style.setProperty('--dl', (-(i * 29 % 30) / 10) + 's');
+    g.appendChild(c); bubs.push(c);
+  }
+}
+var SPROWS = {};
+function buildSpecies() {
+  var box = $('#species');
+  SPECIES.forEach(function (sp) {
+    var r = el('div', 'sp-row'); r.setAttribute('role', 'button'); r.tabIndex = 0; r.setAttribute('aria-pressed', 'false'); r.setAttribute('aria-label', 'Resaltar la especie ' + sp.key);
+    var d = el('i', 'dot'); d.style.background = sp.color; var n = el('span', 'n', sp.key); var bar = el('div', 'sp-bar'); var b = el('b'); b.style.background = sp.color; bar.appendChild(b); var v = el('span', 'sp-v mono', '0,0000');
+    r.appendChild(d); r.appendChild(n); r.appendChild(bar); r.appendChild(v); box.appendChild(r);
+    function tg() { var on = st.focus !== sp.key; st.focus = on ? sp.key : null; $$('.sp-row').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); }); if (on) r.setAttribute('aria-pressed', 'true'); charts.c1.draw(); }
+    r.addEventListener('click', tg); r.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tg(); } });
+    SPROWS[sp.key] = { bar: b, val: v };
+  });
+}
+var lastRow = null, rMaxTot = 1;
+function applyTime(t) {
+  if (!st.sol) return; t = clamp(t, 0, st.sol.tEnd);
+  var z = BR.evalAt(st.sol, t), row = BR.rowOut(z, st.sol.inp, t); lastRow = row;
+  var CS = row[4], p = clamp(CS / M.CS_obj, 0, 1), TC = row[7] - 273.15, hue = 196 - 46 * p;
+  var maxC = Math.max(st.sol.inp.CA0, st.sol.inp.CB0);
+  $('#scrub').value = Math.round(t / st.sol.tEnd * 1000);
+  $('#playT').textContent = 't = ' + f(t, 1) + ' s (' + f(t / 60, 2) + ' min) · T = ' + f(TC, 2) + ' °C · C_S = ' + f(CS, 4) + ' mol/L';
+  $('#liq1').setAttribute('stop-color', 'hsl(' + hue + ' 100% 56%)'); $('#liq2').setAttribute('stop-color', 'hsl(' + hue + ' 95% 26%)');
+  $('#liqG2').style.filter = 'drop-shadow(0 0 ' + (4 + 10 * p) + 'px hsl(' + hue + ' 100% 55% / .55))';
+  $('#rxT').textContent = f(TC, 1) + ' °C'; $('#rxS').textContent = 'C_S = ' + f(CS, 3) + ' mol/L';
+  var fr = clamp((TC - 160) / 100, 0, 1), hgt = 196 * fr * 0.98; var tf = $('#thFill'); tf.setAttribute('height', hgt.toFixed(1)); tf.setAttribute('y', (320 - hgt).toFixed(1));
+  var rel = clamp((row[8] + row[9]) / rMaxTot, 0, 1), n = Math.round(rel * bubs.length);
+  bubs.forEach(function (b, i) { b.classList.toggle('off', i >= n); });
+  SPECIES.forEach(function (sp) { var v = row[sp.col]; SPROWS[sp.key].val.textContent = f(v, 4); SPROWS[sp.key].bar.style.width = clamp(v / maxC * 100, 0, 100) + '%'; });
+  var X = row[10]; $('#b1').style.width = (p * 100) + '%'; $('#b1v').textContent = f(p * 100, 1) + ' %';
+  $('#b2').style.width = clamp(X * 100, 0, 100) + '%'; $('#b2v').textContent = f(X * 100, 1) + ' %';
+  var tp = t / M.tmax; $('#b3').style.width = clamp(tp * 100, 0, 100) + '%'; $('#b3v').textContent = f(tp * 100, 2) + ' %';
+  var cx = t / 60; charts.c1.cursor = cx; charts.c2.cursor = cx; charts.c3.cursor = cx; charts.c1.draw(); charts.c2.draw(); charts.c3.draw();
+  var cur = $('#tbl tr.cur'); if (cur) cur.classList.remove('cur');
+}
+function setPlaying(on) {
+  st.play.on = on && !!st.sol; var b = $('#btnPlay'); b.querySelector('use').setAttribute('href', st.play.on ? '#i-pause' : '#i-play'); b.querySelector('span').textContent = st.play.on ? 'Pausar' : (st.play.t >= st.sol.tEnd ? 'Repetir' : 'Reproducir');
+  if (st.play.on) { st.play.last = performance.now(); requestAnimationFrame(tick); }
+}
+function tick(ts) {
+  if (!st.play.on) return;
+  var dt = (ts - st.play.last) / 1000; st.play.last = ts; if (dt > 0.2) dt = 0.016;
+  st.play.t += dt / (8 / st.play.speed) * st.sol.tEnd;
+  if (st.play.t >= st.sol.tEnd) { st.play.t = st.sol.tEnd; applyTime(st.play.t); setPlaying(false); return; }
+  applyTime(st.play.t); requestAnimationFrame(tick);
+}
+function seek(t) { st.play.t = clamp(t, 0, st.sol.tEnd); applyTime(st.play.t); if (st.play.on) setPlaying(false); else setPlaying(false); }
+
+// ---------- Validación con MATLAB ----------
+function doCompare() {
+  var box = $('#valBox'), H = $('#valH'), Pp = $('#valP'), out = $('#valOut'), badge = $('#valBadge');
+  function setBox(cls, icon, h, p, bcls, btxt) {
+    box.className = 'valbox ' + cls; box.querySelector('use').setAttribute('href', '#i-' + icon); H.textContent = h; Pp.textContent = p;
+    badge.className = 'pill ' + bcls; badge.querySelector('span').textContent = btxt;
+  }
+  out.textContent = ''; st.cmp = null;
+  if (!st.csv) { setBox('warn', 'alert', 'Sin comparar', 'Los resultados de BReactor no se declaran validados hasta compararlos con el CSV generado por MATLAB.', 'warn', 'Validación MATLAB: sin comparar'); updateCharts(); return; }
+  var cs = BR.csvCase(st.csv);
+  if (!BR.sameCase(cs, st.sol.inp)) {
+    setBox('warn', 'alert', 'Condiciones distintas', 'El CSV corresponde a T₀ = ' + f(cs.T0_C, 2) + ' °C, C_A0 = ' + f(cs.CA0, 3) + ' y C_B0 = ' + f(cs.CB0, 3) + ' mol/L, y la simulación actual usa otras. Ejecuta con las condiciones del CSV para comparar.', 'warn', 'Validación MATLAB: no comparable');
+    var b = el('button', 'btn sm', 'Simular con las condiciones del CSV'); b.type = 'button'; b.addEventListener('click', function () { setInputs(cs); run(); }); out.appendChild(b); updateCharts(); return;
+  }
+  var tol = parseFloat($('#tol').value); if (!(tol > 0)) tol = 1e-4;
+  var c = BR.compare(st.sol, st.csv, tol); st.cmp = c;
+  if (c.pass) setBox('ok', 'check', 'Coincide con MATLAB', 'El error relativo máximo es ' + fe(c.worst, 2) + ' (criterio ≤ ' + fe(tol, 1) + ') y el tiempo de parada difiere ' + fe(c.teRel, 2) + ' en términos relativos. Comparación sobre ' + c.n + ' puntos del CSV.', 'ok', 'Validación MATLAB: coincide');
+  else setBox('bad', 'alert', 'No coincide con el criterio', 'El error relativo máximo es ' + fe(c.worst, 2) + ' (criterio ≤ ' + fe(tol, 1) + '); diferencia relativa del tiempo de parada: ' + fe(c.teRel, 2) + '. Revisa unidades, constantes, opciones de ode45 y el CSV.', 'bad', 'Validación MATLAB: no coincide');
+  var h = '<div class="tbl-wrap" style="max-height:none"><table class="tbl-sm"><thead><tr><th>Variable</th><th>Error abs. máx.</th><th>Error rel. máx.</th><th>RMSE</th><th>RMSE norm.</th><th>Final MATLAB</th><th>Final BReactor</th></tr></thead><tbody>';
+  var nm = ['C_A [mol/L]', 'C_B [mol/L]', 'C_R [mol/L]', 'C_S [mol/L]', 'C_Y [mol/L]', 'C_Z [mol/L]', 'T [K]', 'r₁ [mol/(L·s)]', 'r₂ [mol/(L·s)]', 'X_A [—]'];
+  c.out.forEach(function (o, i) { h += '<tr><td>' + nm[i] + '</td><td>' + fe(o.maxAbs, 2) + '</td><td class="' + (o.maxRel <= tol ? 't-ok' : 't-bad') + '">' + fe(o.maxRel, 2) + '</td><td>' + fe(o.rmse, 2) + '</td><td>' + fe(o.nrmse, 2) + '</td><td>' + fe(o.finalRef, 6) + '</td><td>' + fe(o.finalMine, 6) + '</td></tr>'; });
+  h += '<tr><td>t de parada [s]</td><td>' + fe(c.teDiff, 2) + '</td><td class="' + (c.teRel <= tol ? 't-ok' : 't-bad') + '">' + fe(c.teRel, 2) + '</td><td></td><td></td><td>' + f(c.tRef, 4) + '</td><td>' + f(c.tMine, 4) + '</td></tr></tbody></table></div>';
+  h += '<p class="note">Error relativo = |BReactor − MATLAB| / máx(|MATLAB|, 10⁻³·máx de esa variable). BReactor se interpola a los tiempos del CSV con el interpolante del propio integrador.</p>';
+  out.innerHTML = h; updateCharts();
+}
+function loadCSVFile(file) {
+  var rd = new FileReader();
+  rd.onload = function () {
+    try { st.csv = BR.parseCSV(String(rd.result)); st.csvName = file.name; $('#csvName').textContent = file.name + ' · ' + st.csv.rows.length + ' filas'; if (st.sol) doCompare(); }
+    catch (e) { st.csv = null; $('#csvName').textContent = 'No se pudo leer: ' + e.message; if (st.sol) doCompare(); toast('CSV no válido: ' + e.message); }
+  };
+  rd.onerror = function () { toast('No se pudo leer el archivo.'); };
+  rd.readAsText(file);
+}
+
+// ---------- Exportación ----------
+async function getDL() {
+  if (st.dl !== undefined) return st.dl;
+  try { st.dl = (window.claude && window.claude.use) ? await window.claude.use('downloads') : null; } catch (e) { st.dl = null; }
+  return st.dl;
+}
+async function exportCSV() {
+  if (!st.sol) return;
+  var csv = BR.toCSV(st.sol), name = 'BReactor_resultados_T0_' + st.sol.inp.T0_C + 'C_CA' + st.sol.inp.CA0 + '_CB' + st.sol.inp.CB0 + '.csv';
+  $('#csvText').value = csv;
+  try {
+    var dl = await getDL(); if (!dl) throw { code: 'unavailable' };
+    await dl.save({ filename: name, data: csv }); toast('CSV listo: ' + name);
+  } catch (e) {
+    if (e && e.code === 'declined') { toast('Descarga cancelada.'); return; }
+    $('#copyBox').open = true; toast('La descarga directa no está disponible en esta vista: copia el CSV desde el cuadro de texto.');
+    $('#copyBox').scrollIntoView({ block: 'center' });
+  }
+}
+var toastT;
+function toast(msg) { var t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 4200); }
+
+// ---------- Estudio de convergencia ----------
+function convStudy() {
+  if (!st.sol) return; var runs = BR.convergence(st.sol.inp);
+  var h = '<div class="tbl-wrap" style="max-height:none;margin-bottom:10px"><table class="tbl-sm"><thead><tr><th>Tolerancias (RelTol · AbsTol)</th><th>Pasos</th><th>t de parada [s]</th><th>Δt rel. vs la más estricta</th><th>ΔT final [K]</th></tr></thead><tbody>';
+  runs.forEach(function (r) { h += '<tr><td>' + fe(M.RelTol * r.f, 0) + ' · ' + fe(M.AbsTol * r.f, 0) + (r.f === 1 ? ' (referencia de MATLAB)' : '') + '</td><td>' + r.steps + '</td><td>' + f(r.te, 6) + '</td><td>' + fe(r.dte, 2) + '</td><td>' + fe(r.dT, 2) + '</td></tr>'; });
+  $('#convOut').innerHTML = h + '</tbody></table></div><p class="note" style="margin-bottom:10px">Si las diferencias bajan al apretar las tolerancias, la solución converge. Esto no sustituye la comparación con MATLAB.</p>';
+}
+
+// ---------- Controles ----------
+function setInputs(v) { $('#nT').value = v.T0_C; $('#sT').value = v.T0_C; $('#nA').value = v.CA0; $('#sA').value = v.CA0; $('#nB').value = v.CB0; $('#sB').value = v.CB0; inputsFromUI(); }
+function bindPair(num, rng) {
+  $(rng).addEventListener('input', function () { $(num).value = $(rng).value; inputsFromUI(); if ($('#auto').checked) run(); });
+  $(num).addEventListener('input', function () { var v = parseFloat($(num).value); if (isFinite(v)) $(rng).value = clamp(v, +$(rng).min, +$(rng).max); inputsFromUI(); });
+  $(num).addEventListener('change', function () { if ($('#auto').checked) run(); });
+  $(num).addEventListener('keydown', function (e) { if (e.key === 'Enter') run(); });
+}
+var RXS = [
+  { t: 'A + B → R + S ; R + B → Y + Z', s: 'modelo aprobado', on: true },
+  { t: 'A → B', s: 'requiere otro modelo' }, { t: 'A + B → C + D', s: 'requiere otro modelo' }, { t: 'A ⇌ B', s: 'requiere otro modelo' },
+  { t: 'A → B → C', s: 'requiere otro modelo' }, { t: '2A → B', s: 'requiere otro modelo' }, { t: 'A + B ⇌ C', s: 'requiere otro modelo' }, { t: 'A → B + C', s: 'requiere otro modelo' }];
+function buildRx() {
+  var tr = $('#rxTrack');
+  RXS.forEach(function (r) {
+    var b = el('button', 'rx-chip ' + (r.on ? 'on' : 'off')); b.type = 'button'; b.setAttribute('aria-pressed', r.on ? 'true' : 'false');
+    b.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-' + (r.on ? 'check' : 'lock') + '"/></svg>';
+    b.appendChild(document.createTextNode(r.t)); b.appendChild(el('small', null, r.s));
+    b.addEventListener('click', function () {
+      var n = $('#rxNote');
+      if (r.on) { n.hidden = true; return; }
+      n.textContent = 'Solo está habilitado el esquema aprobado. «' + r.t + '» requiere ecuaciones, parámetros y condiciones que no forman parte del modelo aprobado, así que BReactor no lo calcula.'; n.hidden = false;
+      clearTimeout(buildRx.t); buildRx.t = setTimeout(function () { n.hidden = true; }, 6000);
+    });
+    tr.appendChild(b);
+  });
+  $('#rxL').addEventListener('click', function () { tr.scrollBy({ left: -260, behavior: 'smooth' }); });
+  $('#rxR').addEventListener('click', function () { tr.scrollBy({ left: 260, behavior: 'smooth' }); });
+}
+
+function init() {
+  staticTables(); buildRx(); buildBubbles(); buildSpecies();
+  charts.c1 = new Chart($('#p1'), {}); charts.c2 = new Chart($('#p2'), {}); charts.c3 = new Chart($('#p3'), {});
+  ['c1', 'c2', 'c3'].forEach(function (k) { /* clic en una gráfica mueve el reactor a ese instante */ });
+  bindPair('#nT', '#sT'); bindPair('#nA', '#sA'); bindPair('#nB', '#sB');
+  $('#btnRun').addEventListener('click', run);
+  $('#btnReset').addEventListener('click', function () { setInputs(BR.ORIG); run(); toast('Valores originales restablecidos: 180 °C, C_A0 = 2,9 y C_B0 = 3,2 mol/L.'); });
+  $('#btnCsv').addEventListener('click', exportCSV); $('#btnCsv2').addEventListener('click', exportCSV);
+  $('#btnCopy').addEventListener('click', function () {
+    var ta = $('#csvText'); if (!ta.value && st.sol) ta.value = BR.toCSV(st.sol);
+    function sel() { ta.focus(); ta.select(); toast('Texto seleccionado: pulsa Ctrl/Cmd + C.'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(function () { toast('CSV copiado.'); }, sel); else sel();
+  });
+  $('#copyBox').addEventListener('toggle', function () { if ($('#copyBox').open && st.sol) $('#csvText').value = BR.toCSV(st.sol); });
+  $('#btnClr').addEventListener('click', function () { st.hist = st.hist.slice(0, 1); renderHist(); });
+  $('#hist').addEventListener('click', function (e) { var b = e.target.closest('button[data-h]'); if (!b) return; var h = st.hist[+b.getAttribute('data-h')]; if (h) { setInputs(h.inp); run(); } });
+  $('#btnConv').addEventListener('click', convStudy);
+  $('#btnPlay').addEventListener('click', function () { if (!st.sol) return; if (!st.play.on && st.play.t >= st.sol.tEnd) st.play.t = 0; setPlaying(!st.play.on); });
+  $('#scrub').addEventListener('input', function () { if (!st.sol) return; st.play.on = false; setPlaying(false); st.play.t = $('#scrub').value / 1000 * st.sol.tEnd; applyTime(st.play.t); });
+  $('#spd').addEventListener('change', function () { st.play.speed = +$('#spd').value; });
+  $('#anim').checked = st.anim; $('#anim').addEventListener('change', function () { st.anim = $('#anim').checked; document.body.classList.toggle('noanim', !st.anim); });
+  document.body.classList.toggle('noanim', !st.anim);
+  var w = $('#rxWrap');
+  function togg() { var s = w.classList.toggle('still'); w.setAttribute('aria-pressed', s ? 'false' : 'true'); }
+  w.addEventListener('click', togg); w.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togg(); } });
+  w.addEventListener('pointermove', function (e) {
+    if (!lastRow) return; var tip = $('#rxTip'), r = w.getBoundingClientRect(); tip.textContent = '';
+    tip.appendChild(el('div', 'th', 't = ' + f(lastRow[0], 1) + ' s · T = ' + f(lastRow[7] - 273.15, 2) + ' °C'));
+    SPECIES.forEach(function (sp) { var row = el('div', 'tr'); var a = el('span'); var sw = el('i'); sw.style.background = sp.color; a.appendChild(sw); a.appendChild(document.createTextNode(sp.key)); row.appendChild(a); row.appendChild(el('b', null, f(lastRow[sp.col], 4) + ' mol/L')); tip.appendChild(row); });
+    tip.hidden = false; var left = e.clientX - r.left + 14; if (left + tip.offsetWidth > r.width - 4) left = e.clientX - r.left - tip.offsetWidth - 14; tip.style.left = Math.max(4, left) + 'px'; tip.style.top = Math.max(4, Math.min(e.clientY - r.top, r.height - tip.offsetHeight - 4)) + 'px';
+  });
+  w.addEventListener('pointerleave', function () { $('#rxTip').hidden = true; });
+  Object.keys(charts).forEach(function (k) { charts[k].onPickHook = true; });
+  $('#csvFile').addEventListener('change', function (e) { if (e.target.files[0]) loadCSVFile(e.target.files[0]); });
+  var dz = $('#drop');
+  ['dragenter', 'dragover'].forEach(function (ev) { dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.add('over'); }); });
+  ['dragleave', 'drop'].forEach(function (ev) { dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.remove('over'); }); });
+  dz.addEventListener('drop', function (e) { var fl = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (fl) loadCSVFile(fl); });
+  $('#tol').addEventListener('change', function () { if (st.sol) doCompare(); });
+  $('#ovl').addEventListener('change', function () { st.ovl = $('#ovl').checked; if (st.sol) updateCharts(); });
+  setInputs(BR.ORIG);
+  run();
+  rMaxTot = 0; st.tab.forEach(function (r) { rMaxTot = Math.max(rMaxTot, r[8] + r[9]); }); rMaxTot = rMaxTot || 1; applyTime(st.play.t);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
